@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { countryLabel } from '../ui/CountryPicker';
 import { UpdateCheck } from '../update';
 import { Linking, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { confirmExit } from '../ui/exit';
@@ -27,7 +28,7 @@ export function Me() {
         <View style={{ flex: 1 }}>
           <H>{profile.nickname}</H>
           <P dim>
-            {profile.country} · {tr(PARTY_TYPES.find((p) => p.id === profile.party)?.name, lang)}
+            {countryLabel(profile.country, lang)} · {tr(PARTY_TYPES.find((p) => p.id === profile.party)?.name, lang)}
             {profile.month ? ` · ${lang === "ko" ? MONTH_NAMES[profile.month - 1].ko : MONTH_NAMES[profile.month - 1].en}` : ""}
           </P>
           <Text style={{ fontSize: 11, color: isDemoMode ? C.orange : C.green, fontWeight: '800', marginTop: 4 }}>

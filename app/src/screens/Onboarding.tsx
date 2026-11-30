@@ -8,6 +8,7 @@ import {
   View,
 } from "react-native";
 import { LangContext, Text } from "../ui/Text";
+import { CountryPicker } from "../ui/CountryPicker";
 import {
   MONTH_NAMES,
   PARTY_TYPES,
@@ -25,34 +26,6 @@ import { useStore } from "../data/store";
 import { t } from "../i18n";
 import { Btn, Chip, H, P } from "../ui/kit";
 import { C, R, shadow } from "../ui/theme";
-
-/** Countries in A–Z order of their English name ("Other" last). */
-const COUNTRIES: [code: string, flag: string, name: string][] = [
-  ["AU", "🇦🇺", "Australia"],
-  ["BR", "🇧🇷", "Brazil"],
-  ["CA", "🇨🇦", "Canada"],
-  ["CN", "🇨🇳", "China"],
-  ["FR", "🇫🇷", "France"],
-  ["DE", "🇩🇪", "Germany"],
-  ["HK", "🇭🇰", "Hong Kong"],
-  ["IN", "🇮🇳", "India"],
-  ["ID", "🇮🇩", "Indonesia"],
-  ["JP", "🇯🇵", "Japan"],
-  ["MY", "🇲🇾", "Malaysia"],
-  ["MN", "🇲🇳", "Mongolia"],
-  ["NZ", "🇳🇿", "New Zealand"],
-  ["PH", "🇵🇭", "Philippines"],
-  ["RU", "🇷🇺", "Russia"],
-  ["SG", "🇸🇬", "Singapore"],
-  ["ES", "🇪🇸", "Spain"],
-  ["TW", "🇹🇼", "Taiwan"],
-  ["TH", "🇹🇭", "Thailand"],
-  ["GB", "🇬🇧", "UK"],
-  ["US", "🇺🇸", "USA"],
-  ["VN", "🇻🇳", "Vietnam"],
-];
-COUNTRIES.sort((a, b) => a[2].localeCompare(b[2]));
-COUNTRIES.push(["OT", "🌍", "Other"]);
 
 /** Languages offered at the start. Only fully translated ones can be chosen; others are announced. */
 const LANGUAGES: { id: string; label: string; sub: string; ready: boolean }[] =
@@ -81,7 +54,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
   const [step, setStep] = useState(-1);
   const [lang, setLang] = useState<"en" | "ko" | "ja" | "zh" | "es">("en");
   const [nickname, setNickname] = useState("");
-  const [country, setCountry] = useState("AU");
+  const [country, setCountry] = useState<string | null>(null);
   const [month, setMonth] = useState(() => new Date().getMonth() + 1);
   const [party, setParty] = useState<PartyType>("solo");
   const [avatar, setAvatar] = useState(AVATARS[0].id);
@@ -94,7 +67,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
     setBusy(true);
     await signUp({
       nickname: nickname.trim() || (ko ? "여행자" : "Traveller"),
-      country,
+      country: country ?? "OT",
       party,
       avatar,
       lang,
@@ -259,25 +232,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
                 returnKeyType="next"
               />
               <H style={{ marginTop: 22 }}>{L.country}</H>
-              <View
-                style={{
-                  flexDirection: "row",
-                  flexWrap: "wrap",
-                  gap: 8,
-                  marginTop: 10,
-                }}
-              >
-                {COUNTRIES.map(([code, flag, name]) => (
-                  <Chip
-                    key={code}
-                    testID={`country-${code}`}
-                    label={`${flag} ${name}`}
-                    active={country === code}
-                    onPress={() => setCountry(code)}
-                    color={C.blue}
-                  />
-                ))}
-              </View>
+              <CountryPicker value={country} onChange={setCountry} lang={lang} />
               <H style={{ marginTop: 22 }}>
                 {ko ? "언제 한국에 가나요?" : "When are you visiting Korea?"}
               </H>
@@ -313,11 +268,18 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
                   onPress={() => setStep(-1)}
                 />
                 <Btn
+                  testID="profile-next"
                   label={L.next}
                   style={{ flex: 2 }}
+                  disabled={!country}
                   onPress={() => setStep(1)}
                 />
               </View>
+              {!country && (
+                <P dim style={{ fontSize: 12, marginTop: 6, textAlign: "right" }}>
+                  {ko ? "나라를 선택하면 다음으로 넘어갈 수 있어요." : "Choose your country to continue."}
+                </P>
+              )}
             </View>
           )}
 
