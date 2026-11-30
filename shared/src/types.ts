@@ -89,6 +89,8 @@ interface StepBase {
 export interface NarrationStep extends StepBase {
   type: 'narration';
   text: L;
+  /** the text depends on the player's home country (text is the fallback shown in editors) */
+  home?: 'flight' | 'plug';
 }
 
 export interface DialogStep extends StepBase {

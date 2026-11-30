@@ -71,6 +71,7 @@ export * from './dayplan';
 export * from './practice';
 export * from './timeline';
 export * from './arrival';
+export * from './home';
 export * from './photos';
 export * from './seasons';
 export * from './i18n/translate';

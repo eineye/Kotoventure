@@ -19,6 +19,7 @@ import {
   DEFAULT_CASH,
   initialStats,
   score,
+  homeText,
   tr,
   visibleSteps,
   SEASON_DEFAULT_MONTH,
@@ -480,7 +481,7 @@ export function Play({ id, restart, onQuit, onFinish }: { id: string; restart: b
           <ScrollView key={`step-${sceneIdx}-${stepIdx}-${phase}`} contentContainerStyle={{ padding: 18, paddingTop: 22, paddingBottom: 30, flexGrow: 1 }}>
             {step.type === 'narration' && (
               <Pressable testID="continue" onPress={onTapContinue} style={{ flexGrow: 1 }} accessibilityRole="button">
-                <P style={{ fontSize: 17, lineHeight: 26 }}>{tr(step.text, lang)}</P>
+                <P style={{ fontSize: 17, lineHeight: 26 }}>{tr(step.home ? homeText(step.home, profile?.country) : step.text, lang)}</P>
                 <Text style={{ marginTop: 18, color: C.inkSoft, fontWeight: '800' }}>▸ {L.tapContinue}</Text>
               </Pressable>
             )}
