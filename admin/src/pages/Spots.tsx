@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
-import { AREAS, SPOT_CHECKS, SPOT_FEATURES, SPOT_KINDS, SPOT_RECHECK_DAYS, spotNeedsRecheck, tr, type Area, type Spot, type SpotStatus } from '@kotoventure/shared';
+import { AREAS, SPOT_CHECKS, SPOT_FEATURES, SPOT_KINDS, SPOT_MAX_PHOTOS, SPOT_MIN_PHOTOS, SPOT_RECHECK_DAYS, spotNeedsRecheck, tr, type Area, type Spot, type SpotStatus } from '@kotoventure/shared';
 import { useContent } from '../App';
 import { repo } from '../repo';
 import { Check, Field, LText, Modal, Num, Select, slug } from '../ui';
+import { MAX_SIDE, MAX_STORED_KB, MAX_UPLOAD_MB, compress, kb, photoUrl } from '../photo';
 
 const STATUS: [SpotStatus, string][] = [
   ['draft', '📝 검토 중'],
@@ -52,6 +53,7 @@ export function Spots() {
             <th>종류</th>
             <th>이름</th>
             <th>지역</th>
+            <th>사진</th>
             <th>연결</th>
             <th>상태</th>
             <th>확인일</th>
@@ -72,6 +74,9 @@ export function Spots() {
                   {s.sponsored && <span className="tag warn">제휴</span>}
                 </td>
                 <td>{AREAS.find((a) => a.id === s.area)?.name.ko}</td>
+                <td>
+                  {s.photos?.length ?? 0}장{s.status === 'published' && (s.photos?.length ?? 0) < SPOT_MIN_PHOTOS && <span className="tag warn">부족</span>}
+                </td>
                 <td className="dim">{s.courseIds.length ? `미션 ${s.courseIds.length}개` : '지역 전체'}{s.sceneIds.length ? ` · 장면 ${s.sceneIds.length}` : ''}</td>
                 <td>{STATUS.find(([v]) => v === s.status)?.[1]}</td>
                 <td>
@@ -103,8 +108,33 @@ function SpotModal({ init, isNew, onClose }: { init: Spot; isNew: boolean; onClo
   const toggle = <T extends string>(arr: T[], v: T) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
   const courses = useMemo(() => content.courses.filter((c) => !c.id.startsWith('my-') && (!c.area || c.area === s.area)), [content.courses, s.area]);
   const missingChecks = SPOT_CHECKS.filter((c) => !s.checks.includes(c.id));
+  const [busy, setBusy] = useState(false);
+  const photos = s.photos ?? [];
+  const setPhotos = (p: NonNullable<Spot['photos']>) => set({ photos: p });
+  const move = (i: number, d: number) => {
+    const j = i + d;
+    if (j < 0 || j >= photos.length) return;
+    const c = [...photos];
+    [c[i], c[j]] = [c[j], c[i]];
+    setPhotos(c);
+  };
+  const upload = async (i: number, file?: File) => {
+    if (!file) return;
+    setBusy(true);
+    try {
+      const src = await compress(file);
+      const c = [...photos];
+      c[i] = { ...(c[i] ?? {}), src };
+      setPhotos(c.filter(Boolean));
+    } catch (e: any) {
+      alert(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
   const save = async () => {
     if (!s.id || !s.name.en || !s.addressKo) return alert('ID, 영어 이름, 지도 검색어(한글)는 필수입니다.');
+    if (s.status === 'published' && photos.length < SPOT_MIN_PHOTOS && !confirm(`사진이 ${photos.length}장이에요. 게시하려면 ${SPOT_MIN_PHOTOS}장 이상을 권장해요. 그래도 저장할까요?`)) return;
     if (s.status === 'published' && missingChecks.length && !confirm(`검증 항목 ${missingChecks.length}개가 체크되지 않았어요. 그래도 게시할까요?`)) return;
     if ((await act('장소 저장', () => repo.saveSpot(s)))) onClose();
   };
@@ -189,10 +219,48 @@ function SpotModal({ init, isNew, onClose }: { init: Spot; isNew: boolean; onClo
           <Check checked={s.sponsored} onChange={(sponsored) => set({ sponsored })} label="유료 제휴 장소" />
         </Field>
       </div>
+      <Field label={`사진 (${SPOT_MIN_PHOTOS}장 이상 권장, 최대 ${SPOT_MAX_PHOTOS}장)`} hint={`원본 ${MAX_UPLOAD_MB}MB까지, 긴 변 ${MAX_SIDE}px · ${MAX_STORED_KB}KB 이하로 자동 축소해 저장해요. 첫 번째 사진이 카드 표지로 쓰여요.`}>
+        <div className="photo-grid">
+          {Array.from({ length: SPOT_MAX_PHOTOS }).map((_, i) => {
+            const p = photos[i];
+            if (!p && i > photos.length) return null;
+            return (
+              <div key={i} className="photo-slot">
+                {p ? <img src={photoUrl(p.src)} alt="" /> : <div className="photo-empty">사진 {i + 1}</div>}
+                <label className="ghost small file-btn">
+                  {p ? '교체' : '+ 업로드'}
+                  <input type="file" accept="image/*" disabled={busy} onChange={(e) => upload(i, e.target.files?.[0])} />
+                </label>
+                {p && (
+                  <>
+                    <span className="dim" style={{ fontSize: 11 }}>{kb(p.src)}KB</span>
+                    <input placeholder="설명 (한국어)" value={p.caption?.ko ?? ''} onChange={(e) => setPhotos(photos.map((x, k) => (k === i ? { ...x, caption: { en: x.caption?.en ?? '', ko: e.target.value } } : x)))} />
+                    <input placeholder="Caption (English)" value={p.caption?.en ?? ''} onChange={(e) => setPhotos(photos.map((x, k) => (k === i ? { ...x, caption: { ...(x.caption ?? {}), en: e.target.value } } : x)))} />
+                    <div className="row">
+                      <button type="button" className="link" onClick={() => move(i, -1)}>
+                        ←
+                      </button>
+                      <button type="button" className="link" onClick={() => move(i, 1)}>
+                        →
+                      </button>
+                      <button type="button" className="link red" onClick={() => setPhotos(photos.filter((_, k) => k !== i))}>
+                        삭제
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
+            );
+          })}
+        </div>
+        {busy && <p className="dim">사진 줄이는 중…</p>}
+      </Field>
       <Field label="내부 메모 (앱에 표시 안 됨)">
         <textarea rows={2} value={s.note ?? ''} onChange={(e) => set({ note: e.target.value || undefined })} placeholder="담당자, 연락처, 방문 메모…" />
       </Field>
-      <button onClick={save}>저장</button>
+      <button onClick={save} disabled={busy}>
+        저장
+      </button>
     </Modal>
   );
 }
