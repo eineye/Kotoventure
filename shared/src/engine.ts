@@ -8,7 +8,7 @@ import { placeById } from './places';
 import { stationOf } from './subway';
 import { RESTAURANTS, SYMPTOMS, TICKET_SITES, trashById } from './practice';
 
-export const SIM_KINDS = ['exchange', 'atm', 'tmoney', 'train', 'cashpay', 'dayplan', 'transfer', 'kiosk', 'phrase', 'bus', 'ticket', 'menu', 'recycle', 'pharmacy', 'taxi', 'checkin', 'locker', 'crosswalk'] as const;
+export const SIM_KINDS = ['exchange', 'atm', 'tmoney', 'train', 'cashpay', 'dayplan', 'transfer', 'kiosk', 'phrase', 'bus', 'ticket', 'menu', 'recycle', 'pharmacy', 'taxi', 'checkin', 'locker', 'crosswalk', 'arrival'] as const;
 
 /** Record a finished simulation (score 0..100) in the run stats. */
 export function applySim(s: RunStats, points: number): RunStats {
@@ -155,6 +155,8 @@ export function validateBundle(b: ContentBundle, known?: { props?: Set<string>; 
         const ws = `${w} › step ${j + 1}`;
         if (st.type === 'sim') {
           if (!SIM_KINDS.includes(st.sim)) issues.push({ level: 'error', where: ws, msg: `unknown simulation "${st.sim}"` });
+          if (st.sim === 'arrival' && (!st.config?.arrival?.options?.length || !st.config.arrival.options.some((o) => !o.bad)))
+            issues.push({ level: 'error', where: ws, msg: 'arrival needs config.arrival with at least one real option' });
           if (st.sim === 'dayplan' && (!st.config?.places?.length || st.config.places.some((p) => !placeById(p))))
             issues.push({ level: 'error', where: ws, msg: 'day plan needs valid config.places' });
           if (st.sim === 'bus' && (!st.config?.stops?.length || !st.config.getOff || !st.config.stops.includes(st.config.getOff) || st.config.stops.indexOf(st.config.getOff) === 0))

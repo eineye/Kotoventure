@@ -1,7 +1,127 @@
 import { useState } from 'react';
-import { SEED_BUNDLE } from '@kotoventure/shared';
+import { SEED_BUNDLE, type Course, type KnowledgeCard } from '@kotoventure/shared';
 import { useContent } from '../App';
 import { repo } from '../repo';
+
+
+/** JSON with sorted keys, so the same content always compares equal */
+function stable(x: unknown): string {
+  if (Array.isArray(x)) return `[${x.map(stable).join(',')}]`;
+  if (x && typeof x === 'object')
+    return `{${Object.keys(x as object)
+      .filter((k) => (x as Record<string, unknown>)[k] !== undefined && (x as Record<string, unknown>)[k] !== null)
+      .sort()
+      .map((k) => `${JSON.stringify(k)}:${stable((x as Record<string, unknown>)[k])}`)
+      .join(',')}}`;
+  return JSON.stringify(x);
+}
+/** what the server can hold of a course (older servers keep no timings/conditions/season/routes) */
+function comparable(c: Course, like: Course) {
+  const keep = (s: Course['scenes'][number], ref?: Course['scenes'][number]) => ({ ...s, est: ref?.est ? s.est : undefined, requires: ref?.requires ? s.requires : undefined, photo: ref?.photo ? s.photo : undefined });
+  const refById = new Map(like.scenes.map((s) => [s.id, s]));
+  return stable({ ...c, version: undefined, routes: like.routes ? c.routes : undefined, season: like.season ? c.season : undefined, scenes: c.scenes.map((s) => keep(s, refById.get(s.id))) });
+}
+type Status = 'same' | 'outdated' | 'edited' | 'missing';
+const STATUS_LABEL: Record<Status, string> = { same: '✅ 같음', outdated: '⬆️ 앱이 더 최신', edited: '✏️ 서버에서 수정됨', missing: '➕ 서버에 없음' };
+
+/** Compare every mission and card on the server with the copy inside the app. */
+export function ContentCheck() {
+  const { content, reload } = useContent();
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [open, setOpen] = useState(false);
+  if (repo.mode !== 'supabase') return null;
+  const server = new Map(content.courses.map((c) => [c.id, c]));
+  const rows = SEED_BUNDLE.courses.map((app) => {
+    const sv = server.get(app.id);
+    let status: Status;
+    if (!sv) status = 'missing';
+    else if (sv.version > app.version) status = 'edited';
+    else if (comparable(app, sv) === comparable(sv, sv)) status = 'same';
+    else status = 'outdated';
+    return { app, sv, status };
+  });
+  const serverOnly = content.courses.filter((c) => !SEED_BUNDLE.courses.some((a) => a.id === c.id) && !c.id.startsWith('my-'));
+  const cardDiff = SEED_BUNDLE.cards.filter((a) => {
+    const sv = content.cards.find((c) => c.id === a.id);
+    return !sv || stable(sv) !== stable(a);
+  });
+  const count = (st: Status) => rows.filter((r) => r.status === st).length;
+  const outdated = rows.filter((r) => r.status === 'outdated' || r.status === 'missing');
+
+  const update = async () => {
+    if (!confirm(`앱이 더 최신이거나 서버에 없는 미션 ${outdated.length}개와 내용이 다른 지식카드 ${cardDiff.length}개를 앱 내용으로 바꿉니다. 「서버에서 수정됨」 미션은 건드리지 않아요. 계속할까요?`)) return;
+    setBusy(true);
+    try {
+      for (let i = 0; i < outdated.length; i++) {
+        await repo.saveCourse(outdated[i].app as Course);
+        setMsg(`미션 ${i + 1}/${outdated.length} 업데이트 중…`);
+      }
+      for (const c of cardDiff) await repo.saveCard(c as KnowledgeCard);
+      setMsg(`✅ 미션 ${outdated.length}개 · 카드 ${cardDiff.length}개를 앱 내용으로 맞췄어요.${repo.savesExtras === false ? ' (서버에 시간·조건 칸이 없어요: supabase/migrations/20261130000000_scene_details.sql 을 SQL Editor에서 실행하면 함께 저장돼요.)' : ''}`);
+      await reload();
+    } catch (e: any) {
+      setMsg(`❌ 오류: ${e.message}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="seed-box">
+      <h3>🔍 앱과 서버 내용 비교</h3>
+      <p className="dim">
+        관리자에 보이는 미션은 서버(Supabase) 내용이에요. 앱에는 최신 미션이 들어 있어서, 서버가 오래되면 둘이 달라질 수 있어요.
+        <br />
+        미션 {rows.length}개: {STATUS_LABEL.same} {count('same')} · {STATUS_LABEL.outdated} {count('outdated')} · {STATUS_LABEL.missing} {count('missing')} · {STATUS_LABEL.edited} {count('edited')}
+        {serverOnly.length ? ` · 서버에만 있음 ${serverOnly.length}` : ''} / 내용이 다른 지식카드 {cardDiff.length}개
+      </p>
+      <div className="row">
+        <button disabled={busy || outdated.length + cardDiff.length === 0} onClick={update}>
+          {busy ? '업데이트 중…' : outdated.length + cardDiff.length ? `앱 최신 내용으로 맞추기 (미션 ${outdated.length} · 카드 ${cardDiff.length})` : '모두 앱과 같아요'}
+        </button>
+        <button className="ghost" onClick={() => setOpen((o) => !o)}>
+          {open ? '목록 닫기' : '미션별 상태 보기'}
+        </button>
+      </div>
+      {msg && <pre className="seed-log">{msg}</pre>}
+      {open && (
+        <table style={{ marginTop: 10 }}>
+          <thead>
+            <tr>
+              <th>미션</th>
+              <th>앱</th>
+              <th>서버</th>
+              <th>상태</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.app.id}>
+                <td>
+                  {r.app.title.ko ?? r.app.title.en} <span className="dim">({r.app.id})</span>
+                </td>
+                <td>v{r.app.version}</td>
+                <td>{r.sv ? `v${r.sv.version}` : '–'}</td>
+                <td>{STATUS_LABEL[r.status]}</td>
+              </tr>
+            ))}
+            {serverOnly.map((c) => (
+              <tr key={c.id}>
+                <td>
+                  {c.title.ko ?? c.title.en} <span className="dim">({c.id})</span>
+                </td>
+                <td>–</td>
+                <td>v{c.version}</td>
+                <td>🗂️ 서버에만 있음 (관리자에서 만든 미션)</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  );
+}
 
 /**
  * Upload the content bundled with the app (missions, cards, categories, products, settings, picks)

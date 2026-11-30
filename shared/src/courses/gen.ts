@@ -13,6 +13,7 @@ import { CUISINES, TICKET_SITES, RESTAURANTS, inferCuisine, menuIntro, type BusC
 import type { Area, ChoiceOption, Course, EstItem, PartyType, Scene, Step, TimeCat, TopicId } from '../types';
 import { ask, event, learn, M, no, ok, P, say, simulate, talk } from '../dsl';
 import { routesFor, withEntryRoute } from './routes';
+import { arrivalPlan } from '../arrival';
 import { stationOf } from '../subway';
 
 export type Kind =
@@ -312,7 +313,7 @@ const BANK: Record<Kind, Q[]> = {
   ],
 };
 /** revision of the generated content (season-aware steps, guidebook cards for SIM/bus/subway/toilets/ordering) */
-const GEN_REV = 7;
+const GEN_REV = 8;
 
 const KIND_BG: Record<Kind, string> = {
   palace: 'palace', temple: 'temple', market: 'market', mountain: 'mountain', beach: 'beach', museum: 'museum', street: 'street', village: 'village',
@@ -362,6 +363,27 @@ const STAY_COST: Record<MissionDef['stay'], [number, boolean]> = {
 };
 
 /* ───────────── builder ───────────── */
+/** tonight's lodging (for "lodging first or sight first") */
+function lodgingOf(def: MissionDef, st: (typeof STAY)[keyof typeof STAY]) {
+  return def.nights > 0 ? { en: `Your ${st.en}`, ko: `숙소 (${st.ko})` } : undefined;
+}
+
+/** How to get from the gateway to the first place: real fares and times, lodging or sight first, and the route. */
+function arrivalStep(def: MissionDef, hub: (typeof HUBS)[HubId], st: (typeof STAY)[keyof typeof STAY]): Step {
+  const first = { en: def.stops[0].en, ko: def.stops[0].ko };
+  const step = simulate('arrival', 'transport', `Getting to ${first.en}`, '', {
+    arrival: arrivalPlan({ hub: def.hub, hubName: { en: hub.en, ko: hub.ko }, area: def.area, first, lodging: lodgingOf(def, st), go: def.go, direct: HUB_TIME[def.hub] }),
+  }, hub.kind === 'port' ? 'tr-ferry' : 'tr-airbus');
+  return {
+    ...step,
+    title: { en: `Getting to ${first.en}`, ko: `${first.ko}까지 가기` },
+    intro: {
+      en: 'Compare the ways from here – time and fare for your whole party – pick one, decide whether to drop your bags at the lodging first, and check the route.',
+      ko: '여기서 가는 방법들을 비교해 보세요 – 걸리는 시간과 일행 전체 요금. 하나를 고르고, 숙소에 먼저 짐을 맡길지 정한 뒤 경로를 확인해요.',
+    },
+  } as Step;
+}
+
 /** picture for a way of getting somewhere, from its description (bus, train, taxi, ferry, subway) */
 export function transportProp(go: string): string {
   const g = go.replace(/\([^)]*\)/g, ''); // "(or KTX via Osong)" is only an alternative
@@ -377,10 +399,6 @@ export function transportProp(go: string): string {
   return 'subway-train';
 }
 
-const wrongGo = (h: HubId): ChoiceOption[] => [
-  no('Accept a ride from a stranger offering a "taxi" in the arrivals hall', 'Unlicensed drivers overcharge and aren\'t insured – use official transport.', { money: -50000 }),
-  no(HUBS[h].kind === 'port' ? 'Walk along the highway with my suitcase' : 'Rent a car with only my home licence', HUBS[h].kind === 'port' ? 'Unsafe and slow – use the shuttle, bus or taxi rank.' : 'Without an International Driving Permit you can\'t rent a car.', { energy: -12 }),
-];
 
 function registerTicket(def: MissionDef, s: Stop) {
   const t = s.ticket!;
@@ -455,7 +473,6 @@ export function buildMission(def: MissionDef, sortOrder: number): Course {
       start: '10:00',
       items: [
         hub.kind === 'port' ? est(45, 'task', 'Immigration at the ferry terminal', '여객터미널 입국심사') : est(50, 'task', 'Immigration, baggage claim & customs', '입국심사·수하물·세관'),
-        est(HUB_TIME[def.hub][0], 'move', def.go, `${def.stops[0].ko}까지 이동`, HUB_TIME[def.hub][1]),
       ],
     },
     title: { en: `Arrive at ${hub.en.replace(' International', '')}`, ko: `${hub.ko} 도착` },
@@ -470,7 +487,7 @@ export function buildMission(def: MissionDef, sortOrder: number): Course {
       hub.kind === 'port'
         ? ask('law', 'At the ferry terminal arrival hall, what do you need?', [ok('My passport and entry approval – same as at an airport', 'Yes. Ports are international borders too.', { manner: 3 }, 'passport'), no('Only my ferry ticket', 'The ticket isn\'t ID – immigration needs your passport.', { energy: -8 })], 'tr-ferry')
         : ask('law', 'Customs asks if you have fresh fruit or meat in your bag.', [ok('Declare it honestly – many fresh foods can\'t be brought in', 'Correct. Undeclared food can be fined.', { manner: 4 }, 'passport'), no('Say no and hope', 'The detector dog finds the sausage – fine!', { money: -100000 })], 'la-safety'),
-      ask('transport', `How do you get to ${def.stops[0].en}?`, [ok(def.go, 'Good choice – easy and good value.', { money: -5000 }, transportProp(def.go)), ...wrongGo(def.hub)], 'tr-transfer'),
+      arrivalStep(def, hub, st),
       // weather for the player's travel month: month note + cards, and a question for that season
       ...monthSteps(),
       ...(Object.keys(SEASON) as (keyof typeof SEASON)[]).map((k) => ({ ...SEASON[k].q(), months: SEASON_MONTHS[k] }) as Step),
@@ -599,7 +616,7 @@ export function buildMission(def: MissionDef, sortOrder: number): Course {
   const [solo, couple, friends, group] = def.fit;
   const routes = routesFor({
     missionId: def.id, hub: def.hub, hubName: { en: hub.en, ko: hub.ko }, hubBg: hub.bg, first: [def.stops[0].en, def.stops[0].ko], go: def.go,
-    direct: HUB_TIME[def.hub], roundTrip: (def.exit ?? def.hub) === def.hub,
+    direct: HUB_TIME[def.hub], roundTrip: (def.exit ?? def.hub) === def.hub, area: def.area, lodging: lodgingOf(def, st),
   });
   const course: Course = {
     id: def.id,

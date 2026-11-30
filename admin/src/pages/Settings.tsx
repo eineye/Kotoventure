@@ -3,7 +3,7 @@ import type { AppConfig } from '@kotoventure/shared';
 import { useContent } from '../App';
 import { repo } from '../repo';
 import { Field, LText, Num } from '../ui';
-import { SeedUpload } from './SeedUpload';
+import { ContentCheck, SeedUpload } from './SeedUpload';
 
 export function Settings() {
   const { content, act } = useContent();
@@ -18,6 +18,7 @@ export function Settings() {
         <button onClick={() => act('설정 저장', () => repo.saveConfig(cfg))}>저장</button>
       </div>
 
+      <ContentCheck />
       <SeedUpload />
 
       <h3>📢 홈 화면 공지</h3>

@@ -1,4 +1,5 @@
 import type { SimProps } from './kit';
+import { ArrivalSim } from './ArrivalSim';
 import { ExchangeSim } from './ExchangeSim';
 import { AtmSim } from './AtmSim';
 import { TmoneySim } from './TmoneySim';
@@ -57,9 +58,11 @@ export function SimRunner(props: SimProps) {
       return <LockerSim {...props} />;
     case 'crosswalk':
       return <CrosswalkSim {...props} />;
+    case 'arrival':
+      return <ArrivalSim {...props} />;
     default:
       return null;
   }
 }
 
-export const SIM_ICON: Record<string, string> = { exchange: '💱', atm: '🏧', tmoney: '🟧', train: '🚄', cashpay: '💵', dayplan: '🗓️', transfer: '🚇', kiosk: '🖥️', phrase: '🗣️', bus: '🚌', ticket: '🎫', menu: '📜', recycle: '♻️', pharmacy: '💊', taxi: '🚕', checkin: '🔑', locker: '🧳', crosswalk: '🚦' };
+export const SIM_ICON: Record<string, string> = { exchange: '💱', atm: '🏧', tmoney: '🟧', train: '🚄', cashpay: '💵', dayplan: '🗓️', transfer: '🚇', kiosk: '🖥️', phrase: '🗣️', bus: '🚌', ticket: '🎫', menu: '📜', recycle: '♻️', pharmacy: '💊', taxi: '🚕', checkin: '🔑', locker: '🧳', crosswalk: '🚦', arrival: '🛬' };

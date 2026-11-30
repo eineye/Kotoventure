@@ -133,9 +133,40 @@ export interface EventStep extends StepBase {
 }
 
 /** Hands-on simulations of real Korean machines / counters. */
-export type SimKind = 'exchange' | 'atm' | 'tmoney' | 'train' | 'cashpay' | 'dayplan' | 'transfer' | 'kiosk' | 'phrase' | 'bus' | 'ticket' | 'menu' | 'recycle' | 'pharmacy' | 'taxi' | 'checkin' | 'locker' | 'crosswalk';
+export type SimKind = 'exchange' | 'atm' | 'tmoney' | 'train' | 'cashpay' | 'dayplan' | 'transfer' | 'kiosk' | 'phrase' | 'bus' | 'ticket' | 'menu' | 'recycle' | 'pharmacy' | 'taxi' | 'checkin' | 'locker' | 'crosswalk' | 'arrival';
+
+/** One way from where you land to where you want to go, with a realistic fare. */
+export interface ArrivalOption {
+  id: string;
+  mode: 'subway' | 'arex' | 'bus' | 'limo' | 'taxi' | 'train' | 'tout';
+  label: L;
+  /** door to door, minutes */
+  min: number;
+  /** KRW per person (per car when perCar) */
+  fare: number;
+  perCar?: boolean;
+  note?: L;
+  /** the usual best choice (shown first, used when the step is skipped) */
+  best?: boolean;
+  /** a trap (unlicensed airport tout): picking it is a lesson, not a ride */
+  bad?: boolean;
+  /** flag set when chosen (e.g. go:limo – later scenes follow the choice) */
+  flag?: string;
+}
+/** Arrival: choose how to get from the gateway to the first place (or to the lodging first) and see the route. */
+export interface ArrivalPlan {
+  from: L;
+  to: L;
+  /** where you sleep tonight – offers "lodging first" (drop the bags) vs "sight first" */
+  lodging?: L;
+  options: ArrivalOption[];
+  /** the following scenes already carry the time and fares (hand-written branches): only compare and choose */
+  timeInScenes?: boolean;
+}
 
 export interface SimConfig {
+  /** arrival: ways from the gateway to the first place, with fares */
+  arrival?: ArrivalPlan;
   /** exchange: where you exchange – airport rates are worse than downtown money changers */
   venue?: 'airport' | 'downtown';
   /** exchange: how much cash (KRW) the mission suggests you need */
@@ -309,6 +340,8 @@ export interface EntryRoute {
   legs: EstItem[];
   /** extra arrival steps (e.g. the KTX ticket-machine simulation) */
   steps?: Step[];
+  /** the last leg to the first place (or the lodging), chosen in the arrival simulation */
+  arrival?: ArrivalPlan;
   /** departure scene items before the airport check-in (only for round trips) */
   back?: EstItem[];
   /** where you leave the region from on the last day (taxi destination) */

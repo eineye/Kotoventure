@@ -36,7 +36,7 @@ export const seoulClassic: Course = {
   coverBg: 'palace',
   access: 'base',
   isPublished: true,
-  version: 7,
+  version: 8,
   sortOrder: 1,
   scenes: [
     {
@@ -60,11 +60,23 @@ export const seoulClassic: Course = {
         learn('we-seasons'),
         simulate('exchange', 'money', 'Airport exchange counter', 'You need some won for the T-money card and street food. Read the rate board for your currency, decide how much to change at the (expensive) airport counter, count the cash and get to know every Korean note and coin.', { venue: 'airport', targetKRW: 100000 }, 'mo-exchange'),
         learn('mo-notes'),
-        ask('transport', 'You have one big suitcase. Which is the best way into central Seoul?', [
-          flag(ok('AREX train to Seoul Station', 'Fast, cheap and on time. Follow the "Train to Seoul" signs to B1.', { money: -11000 }, 'arex'), 'go:arex'),
-          flag(ok('Airport limousine bus to Myeongdong', 'Also great with luggage – it stops near big hotels.', { money: -18000 }, 'bus'), 'go:limo'),
-          flag(no('Regular taxi all the way', 'Possible, but about ₩60,000–90,000 with tolls and a late-night surcharge.', { money: -75000 }, 'taxi'), 'go:taxi'),
-        ], 'tr-arex'),
+        {
+          ...simulate('arrival', 'transport', 'Into Seoul with a big suitcase', '', {
+            arrival: {
+              from: { en: 'Incheon International Airport', ko: '인천국제공항' },
+              to: { en: 'Myeongdong (your hotel)', ko: '명동 (호텔)' },
+              timeInScenes: true,
+              options: [
+                { id: 'arex', mode: 'arex', label: { en: 'AREX train to Seoul Station + Line 4', ko: '공항철도로 서울역 + 4호선' }, min: 70, fare: 4950, best: true, flag: 'go:arex', note: { en: 'Cheapest and on time; one transfer with your bags', ko: '가장 싸고 정확해요 · 짐을 들고 한 번 환승' } },
+                { id: 'limo', mode: 'limo', label: { en: 'Airport limousine bus 6015 to Myeongdong', ko: '공항 리무진버스 6015 → 명동' }, min: 75, fare: 18000, flag: 'go:limo', note: { en: 'No transfers; the suitcase goes in the hold', ko: '환승 없음 · 캐리어는 짐칸에' } },
+                { id: 'taxi', mode: 'taxi', label: { en: 'Taxi (official rank)', ko: '택시 (공식 승강장)' }, min: 65, fare: 80000, perCar: true, flag: 'go:taxi', note: { en: 'Per car, tolls included; +20–40% late at night', ko: '차 1대 요금, 통행료 포함 · 심야 20~40% 할증' } },
+                { id: 'tout', mode: 'tout', label: { en: 'A man in the arrivals hall offering a "taxi"', ko: '도착 홀에서 "택시?" 하고 다가오는 사람' }, min: 60, fare: 150000, perCar: true, bad: true, note: { en: 'Unlicensed – overcharges and no insurance. Use the official taxi rank.', ko: '무허가 영업 – 바가지·보험 없음. 공식 택시 승강장을 이용하세요.' } },
+              ],
+            },
+          }, 'tr-arex'),
+          title: { en: 'Into Seoul with a big suitcase', ko: '큰 캐리어를 들고 서울 시내로' },
+          intro: { en: 'Compare the ways into Myeongdong – time and fare for your whole party – and pick one.', ko: '명동까지 가는 방법을 비교해 보세요 – 걸리는 시간과 일행 전체 요금 – 그리고 하나를 고르세요.' },
+        } as Step,
         say('For a group this size, everyone needs their own T-money card – one card can\'t pay for several people on the subway.', { parties: ['group'] }),
         simulate('tmoney', 'transport', 'T-money: buy, top up, tap', 'Buy a T-money card at the convenience store, top it up with cash at the station machine, then get through the ticket gates like a local.', { buyCard: true }, 'tr-tmoney'),
       ],
