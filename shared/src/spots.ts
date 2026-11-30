@@ -36,10 +36,28 @@ export interface Spot {
   checks: SpotCheck[];
   /** last time the info was checked on site (YYYY-MM-DD) */
   verifiedAt?: string;
+  /** photos uploaded in the admin (data: or https: URLs; the first is the cover) */
+  photos?: SpotPhoto[];
   /** internal note for editors (never shown in the app) */
   note?: string;
   sortOrder: number;
 }
+
+export interface SpotPhoto {
+  src: string;
+  caption?: L;
+}
+/** photos per place: at least SPOT_MIN_PHOTOS before publishing (warned), at most SPOT_MAX_PHOTOS */
+export const SPOT_MIN_PHOTOS = 2;
+export const SPOT_MAX_PHOTOS = 6;
+
+/** what the app shows travellers about the editor's checks */
+export const SPOT_CHECKS_PUBLIC: Record<SpotCheck, L> = {
+  visited: { en: 'Visited in person by our editor', ko: '에디터가 직접 방문해 확인' },
+  priceShown: { en: 'Prices clearly shown', ko: '가격이 명확히 표시됨' },
+  foreignerFriendly: { en: 'Foreigner-friendly (menu, payment)', ko: '외국인 응대 가능 (메뉴·결제)' },
+  noComplaints: { en: 'No recent complaints or hard selling', ko: '최근 불만·강매 이력 없음' },
+};
 
 export const SPOT_KINDS: { id: SpotKind; icon: string; name: L }[] = [
   { id: 'food', icon: '🍜', name: { en: 'Restaurant', ko: '맛집' } },
