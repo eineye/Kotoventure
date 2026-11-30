@@ -11,6 +11,7 @@
 import { learn, simulate } from '../dsl';
 import { stationById } from '../rail';
 import type { ChoiceStep, Course, EntryRoute, EstItem, Gateway, L, SimStep, Step, TimeCat } from '../types';
+import { arrivalPlan, localArrival } from '../arrival';
 
 type Leg = [min: number, fare: number];
 type Name = [en: string, ko: string];
@@ -118,6 +119,9 @@ export interface RouteInput {
   direct: Leg;
   /** the trip ends at the same airport (the departure follows the route too) */
   roundTrip: boolean;
+  /** province-level area (decides the arrival options from Incheon) and tonight's lodging */
+  area: string;
+  lodging?: L;
 }
 
 /** The ways to reach a regional mission; empty for missions that start in Seoul or at a port. */
@@ -132,16 +136,17 @@ export function routesFor(x: RouteInput): EntryRoute[] {
   const direct = ov.direct ?? x.direct;
   const hubGw: Gateway = { kind: 'airport', code: x.hub, name: x.hubName };
   const hubShort = short(x.hubName.en);
-  const toFirst = (l: Leg) => (l[0] > 0 ? [e(l[0], 'move', `Local transport to ${x.first[0]}`, `${x.first[1]}까지 이동`, l[1])] : []);
   const fromFirst = (l: Leg, where: Name) => (l[0] > 0 ? [e(l[0], 'move', `Local transport to ${where[0]}`, `${where[1]}까지 이동`, l[1])] : []);
-  const directLeg = e(direct[0], 'move', x.go, `${x.first[1]}까지 이동`, direct[1]);
+  const firstL: L = { en: x.first[0], ko: x.first[1] };
+  const fromRegional = arrivalPlan({ hub: x.hub, hubName: x.hubName, area: x.area, first: firstL, lodging: x.lodging, go: x.go, direct });
+  const localTo = (where: Name, l: Leg) => localArrival({ en: where[0], ko: where[1] }, firstL, { en: `Local bus / subway to ${x.first[0]}`, ko: `${x.first[1]}까지 버스·지하철` }, l, x.lodging);
   const directBack = e(direct[0], 'move', `Back to ${x.hubName.en}`, `${x.hubName.ko}까지 이동`, direct[1]);
   const out: EntryRoute[] = [];
 
   if (base.direct)
     out.push({
       id: 'direct', icon: '✈️', label: { en: `Fly direct to ${hubShort}`, ko: `${x.hubName.ko} 직항` }, note: NOTE.direct,
-      via: hubGw, bg: x.hubBg, go: { en: x.go }, legs: [directLeg],
+      via: hubGw, bg: x.hubBg, go: { en: x.go }, legs: [], arrival: fromRegional,
       ...(x.roundTrip ? { back: [directBack] } : {}), station: x.hubName, min: 0, cost: 0, extra: 0,
     });
 
@@ -167,8 +172,9 @@ export function routesFor(x: RouteInput): EntryRoute[] {
         ko: rail.from === 'seoul' ? `공항철도로 서울역 → ${rail.train}로 ${rail.to[1]}` : `공항철도·지하철로 ${f.name[1]}역 → ${rail.train}로 ${rail.to[1]}`,
       },
       // with the ticket machine the simulation adds the ride (time and fare from the timetable)
-      legs: [...f.to, ...(st ? [] : [e(20, 'task', 'Buy a train ticket & find the platform', '승차권 구매·승강장 찾기'), ride]), ...toFirst(loc)],
+      legs: [...f.to, ...(st ? [] : [e(20, 'task', 'Buy a train ticket & find the platform', '승차권 구매·승강장 찾기'), ride])],
       steps,
+      arrival: localTo([`${rail.to[0]} Station`, `${rail.to[1]}역`], loc),
       ...(x.roundTrip ? { back: [...fromFirst(loc, [`${rail.to[0]} Station`, `${rail.to[1]}역`]), e(min, 'move', `${rail.train} ${rail.to[0]} → ${f.name[0]}`, `${rail.train} ${rail.to[1]} → ${f.name[1]}`, fare), ...f.back] } : {}),
       station: { en: `${rail.to[0]} Station`, ko: `${rail.to[1]}역` }, min: 0, cost: 0, extra: 0,
     });
@@ -179,7 +185,8 @@ export function routesFor(x: RouteInput): EntryRoute[] {
     out.push({
       id: 'icn-bus', icon: '🚌', label: { en: 'Incheon + airport bus', ko: '인천 + 공항버스' }, note: NOTE.bus, via: ICN, bg: 'airport',
       go: { en: `Airport limousine bus from Incheon straight to ${bus.to[0]}`, ko: `인천공항에서 ${bus.to[1]}행 공항버스` },
-      legs: [e(15, 'task', 'Buy an airport-bus ticket (arrivals floor)', '공항버스 승차권 구매(도착층)'), e(bus.min, 'move', `Airport bus Incheon → ${bus.to[0]}`, `공항버스 인천공항 → ${bus.to[1]}`, bus.fare), ...toFirst(loc)],
+      legs: [e(15, 'task', 'Buy an airport-bus ticket (arrivals floor)', '공항버스 승차권 구매(도착층)'), e(bus.min, 'move', `Airport bus Incheon → ${bus.to[0]}`, `공항버스 인천공항 → ${bus.to[1]}`, bus.fare)],
+      arrival: localTo([`${bus.to[0]} bus terminal`, `${bus.to[1]} 버스터미널`], loc),
       ...(x.roundTrip ? { back: [...fromFirst(loc, [`${bus.to[0]} bus terminal`, `${bus.to[1]} 버스터미널`]), e(bus.min, 'move', `Airport bus ${bus.to[0]} → Incheon`, `공항버스 ${bus.to[1]} → 인천공항`, bus.fare)] } : {}),
       station: { en: `${bus.to[0]} bus terminal`, ko: `${bus.to[1]} 버스터미널` }, min: 0, cost: 0, extra: 0,
     });
@@ -192,7 +199,8 @@ export function routesFor(x: RouteInput): EntryRoute[] {
     out.push({
       id: 'icn-air', icon: '🛫', label: { en: 'Incheon → Gimpo + domestic flight', ko: '인천 → 김포 + 국내선' }, note: NOTE.air, via: ICN, bg: 'airport',
       go: { en: `AREX to Gimpo, then a domestic flight to ${air.to[0]}`, ko: `공항철도로 김포공항 → 국내선으로 ${air.to[1]}` },
-      legs: [gmpTo, checkin, e(air.min, 'move', `Domestic flight Gimpo → ${air.to[0]}`, `국내선 김포 → ${air.to[1]}`, air.fare), directLeg],
+      legs: [gmpTo, checkin, e(air.min, 'move', `Domestic flight Gimpo → ${air.to[0]}`, `국내선 김포 → ${air.to[1]}`, air.fare)],
+      arrival: fromRegional,
       steps: [learn('tr-arex')], min: 0, cost: 0, extra: 0,
       ...(x.roundTrip ? { back: [directBack, checkin, e(air.min, 'move', `Domestic flight ${air.to[0]} → Gimpo`, `국내선 ${air.to[1]} → 김포`, air.fare), gmpBack] } : {}),
       station: x.hubName,
@@ -204,8 +212,9 @@ export function routesFor(x: RouteInput): EntryRoute[] {
   for (const r of out) {
     const sim = r.steps?.find((s): s is SimStep => s.type === 'sim' && s.sim === 'train');
     const st = sim ? stationById(sim.config?.to ?? '') : undefined;
-    r.min = sum(r.legs, 'min') + (st?.min ? st.min + 20 : 0);
-    r.cost = sum(r.legs, 'cost') + (st?.fare ?? 0);
+    const best = r.arrival?.options.find((o) => o.best && !o.bad);
+    r.min = sum(r.legs, 'min') + (st?.min ? st.min + 20 : 0) + (best?.min ?? 0);
+    r.cost = sum(r.legs, 'cost') + (st?.fare ?? 0) + (best && !best.perCar ? best.fare : 0);
     r.extra = Math.max(0, Math.round((r.cost + sum(r.back ?? [], 'cost') - directCost) / 1000) * 1000);
   }
   return out.length > 1 || (out.length === 1 && out[0].id !== 'direct') ? out : [];
@@ -227,8 +236,13 @@ export function withEntryRoute(course: Course, id: string | undefined): Course {
   const s0 = scenes[0];
   const imm = s0.est?.items?.[0];
   const steps = s0.steps.filter((x) => !x.fromRoute);
+  const ai = steps.findIndex((x) => x.type === 'sim' && x.sim === 'arrival');
   const ti = steps.findIndex((x) => x.type === 'choice' && x.topic === 'transport');
-  if (ti >= 0) {
+  if (ai >= 0) {
+    // the arrival simulation offers the last leg of this route
+    if (r.arrival) steps[ai] = { ...(steps[ai] as SimStep), config: { ...(steps[ai] as SimStep).config, arrival: r.arrival } };
+    if (r.steps?.length) steps.splice(ai, 0, ...r.steps.map((x) => ({ ...x, fromRoute: true })));
+  } else if (ti >= 0) {
     const ch = steps[ti] as ChoiceStep;
     const ci = ch.options.findIndex((o) => o.correct);
     steps[ti] = { ...ch, options: ch.options.map((o, k) => (k === ci ? { ...o, text: r.go, prop: ROUTE_PROP[r.id] ?? o.prop } : o)) };

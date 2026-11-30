@@ -36,6 +36,7 @@ const SIMS: [string, string][] = [
   ['checkin', '🔑 숙소 셀프 체크인 (호스트 메시지·도어락·방 찾기·규칙)'],
   ['locker', '🧳 물품보관함 (크기·결제·비밀번호·찾기)'],
   ['crosswalk', '🚦 횡단보도 (신호·남은 시간·우회전 차·골목길)'],
+  ['arrival', '🛬 도착 후 이동 (교통편별 요금·시간 비교·숙소/관광지 먼저·경로)'],
 ];
 
 export const blankStep = (type: Step['type']): Step => {
@@ -492,6 +493,11 @@ function SimConfigEdit({ sim, value, onChange }: { sim: string; value: SimConfig
       {sim === 'locker' && (
         <Field label="맡길 짐">
           <Select value={value.bag ?? 'carryon'} onChange={(bag) => set({ bag: bag as SimConfig['bag'] })} options={[['backpack', '배낭 (소형)'], ['carryon', '기내용 캐리어 (중형)'], ['large', '큰 캐리어 (대형)']]} />
+        </Field>
+      )}
+      {sim === 'arrival' && (
+        <Field label="도착 이동 (JSON: from·to·lodging·options[id, mode(arex·subway·bus·limo·taxi·train·tout), label, min(분), fare(원, perCar=차 1대), best(추천), bad(호객), note, flag])" wide>
+          <JsonEdit value={value.arrival ?? { from: { en: '', ko: '' }, to: { en: '', ko: '' }, options: [] }} onChange={(arrival) => set({ arrival: arrival as typeof value.arrival })} rows={14} />
         </Field>
       )}
       {sim === 'phrase' && (

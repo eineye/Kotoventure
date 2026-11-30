@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { ContentCheck } from './SeedUpload';
 import {
   AREAS,
   BACKGROUND_IDS,
@@ -82,6 +83,7 @@ export function Courses() {
           </button>
         ))}
       </div>
+      <ContentCheck />
       <p className="dim">모든 코스는 공항/항구에서 출발해야 하며, 교통·숙박·음식·돈·생활예절·법규·날씨·의료 8개 주제를 모두 포함해야 공개 검증을 통과합니다.</p>
       <table>
         <thead>

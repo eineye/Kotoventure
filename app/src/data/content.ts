@@ -27,10 +27,12 @@ const toCourse = (r: any, scenes: any[]): Course => ({
   isPublished: r.is_published,
   version: r.version,
   sortOrder: r.sort_order,
+  ...(r.season ? { season: r.season } : {}),
+  ...(r.routes ? { routes: r.routes } : {}),
   scenes: scenes
     .filter((s) => s.course_id === r.id)
     .sort((a, b) => a.sort_order - b.sort_order)
-    .map((s): Scene => ({ id: s.id, day: s.day, title: s.title, location: s.location, bg: s.bg, steps: s.steps })),
+    .map((s): Scene => ({ id: s.id, day: s.day, title: s.title, location: s.location, bg: s.bg, steps: s.steps, ...(s.est ? { est: s.est } : {}), ...(s.requires ? { requires: s.requires } : {}), ...(s.photo ? { photo: s.photo } : {}) })),
 });
 
 async function fetchRemote(): Promise<ContentBundle> {
@@ -71,6 +73,25 @@ async function fetchRemote(): Promise<ContentBundle> {
 }
 
 /**
+ * Older servers don't store scene timings (est), conditions (requires), photo queries, the season or
+ * entry routes (before the 20261130 migration). Take them from the bundled copy of the same course,
+ * scene by scene, so a server copy plays exactly like the app's.
+ */
+function backfill(c: Course, local: Course): Course {
+  const byId = new Map(local.scenes.map((s) => [s.id, s]));
+  return {
+    ...c,
+    ...(c.season || !local.season ? {} : { season: local.season }),
+    ...(c.routes || !local.routes ? {} : { routes: local.routes }),
+    scenes: c.scenes.map((s) => {
+      const b = byId.get(s.id);
+      if (!b) return s;
+      return { ...s, ...(s.est || !b.est ? {} : { est: b.est }), ...(s.requires || !b.requires ? {} : { requires: b.requires }), ...(s.photo || !b.photo ? {} : { photo: b.photo }) };
+    }),
+  };
+}
+
+/**
  * The app ships with the latest missions (SEED_BUNDLE). A cached or server copy may be older
  * (e.g. the test DB was seeded before an app update) – then the bundled course wins, so a
  * new APK always shows its new missions. Courses/cards that only exist remotely are kept.
@@ -79,8 +100,7 @@ export function mergeWithBundled(remote: ContentBundle): ContentBundle {
   const courses = remote.courses.map((c) => {
     const local = SEED_BUNDLE.courses.find((x) => x.id === c.id);
     if (local && local.version > c.version) return local;
-    // the server has no column for entry routes – keep the app's
-    return local?.routes && !c.routes ? { ...c, routes: local.routes } : c;
+    return local ? backfill(c, local) : c;
   });
   for (const local of SEED_BUNDLE.courses) if (!courses.some((c) => c.id === local.id)) courses.push(local);
   // older server copies still show the station-sign picture on the subway cards

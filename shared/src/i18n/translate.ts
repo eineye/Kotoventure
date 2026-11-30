@@ -27,6 +27,9 @@ type Tpl = [RegExp, (m: RegExpMatchArray, t: (s: string) => string) => string];
 /** sentences assembled by the mission generator */
 export const TEMPLATES: Record<DictLang, Tpl[]> = {
   ja: [
+    [/^Fares are for your party of (\d+) \(a taxi takes up to 4\)\.$/, (m) => `料金はグループ${m[1]}人分です（タクシーは1台最大4人）。`],
+    [/^Getting to (.+)$/, (m, t) => `${t(m[1])}まで行く`],
+    [/^Local bus \/ subway to (.+)$/, (m, t) => `${t(m[1])}まで路線バス・地下鉄`],
     [/^🚏 Stop map · bus (\S+)$/, (m) => `🚏 停留所の路線図・${m[1]}番バス`],
     [/^🗺️ Bus (\S+) · where you are$/, (m) => `🗺️ ${m[1]}番バス・現在地`],
     // entry routes (courses/routes.ts)
@@ -91,6 +94,9 @@ export const TEMPLATES: Record<DictLang, Tpl[]> = {
     [/^(\d+) nights? \/ (\d+) days? · (\d+) places$/, (m) => `${m[1]}泊${m[2]}日 · ${m[3]}か所`],
   ],
   zh: [
+    [/^Fares are for your party of (\d+) \(a taxi takes up to 4\)\.$/, (m) => `费用按${m[1]}人计算（出租车每辆最多4人）。`],
+    [/^Getting to (.+)$/, (m, t) => `前往${t(m[1])}`],
+    [/^Local bus \/ subway to (.+)$/, (m, t) => `乘公交·地铁前往${t(m[1])}`],
     [/^🚏 Stop map · bus (\S+)$/, (m) => `🚏 车站线路图·${m[1]}路`],
     [/^🗺️ Bus (\S+) · where you are$/, (m) => `🗺️ ${m[1]}路·当前位置`],
     // entry routes (courses/routes.ts)
@@ -155,6 +161,9 @@ export const TEMPLATES: Record<DictLang, Tpl[]> = {
     [/^(\d+) nights? \/ (\d+) days? · (\d+) places$/, (m) => `${m[2]}天${m[1]}晚 · ${m[3]}个地点`],
   ],
   es: [
+    [/^Fares are for your party of (\d+) \(a taxi takes up to 4\)\.$/, (m) => `Las tarifas son para tu grupo de ${m[1]} (un taxi lleva hasta 4).`],
+    [/^Getting to (.+)$/, (m, t) => `Cómo llegar a ${t(m[1])}`],
+    [/^Local bus \/ subway to (.+)$/, (m, t) => `Autobús / metro local a ${t(m[1])}`],
     [/^🚏 Stop map · bus (\S+)$/, (m) => `🚏 Mapa de la parada · autobús ${m[1]}`],
     [/^🗺️ Bus (\S+) · where you are$/, (m) => `🗺️ Autobús ${m[1]} · dónde estás`],
     // entry routes (courses/routes.ts)

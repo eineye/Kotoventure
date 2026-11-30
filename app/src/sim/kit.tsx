@@ -23,6 +23,8 @@ export interface SimCtx {
 
 export interface SimResult {
   score: number;
+  /** what the step really took (replaces the step's estimate on the trip clock) */
+  items?: import('@kotoventure/shared').EstItem[];
   effects?: Effects;
   /** short log of what the player did, shown on the result card */
   log: string[];

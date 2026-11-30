@@ -63,6 +63,8 @@ export interface Repo {
   revoke(userId: string, productId: string): Promise<void>;
   resetProgress(userId: string, courseId: string): Promise<void>;
   courseStats(): Promise<CourseStats>;
+  /** Supabase only: whether scene timings/conditions are stored (null = unknown yet) */
+  readonly savesExtras?: boolean | null;
 }
 
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
@@ -118,7 +120,11 @@ class SupabaseRepo implements Repo {
         entry: r.entry, exit: r.exit, nights: r.nights, days: r.days, difficulty: r.difficulty, partyFit: r.party_fit, partyTips: r.party_tips ?? {},
         startBudget: r.start_budget, coverBg: r.cover_bg, access: r.access, productId: r.product_id ?? undefined, isPublished: r.is_published,
         version: r.version, sortOrder: r.sort_order,
-        scenes: sc.filter((s) => s.course_id === r.id).map((s) => ({ id: s.id, day: s.day, title: s.title, location: s.location, bg: s.bg, steps: s.steps })),
+        ...(r.season ? { season: r.season } : {}),
+        ...(r.routes ? { routes: r.routes } : {}),
+        scenes: sc
+          .filter((s) => s.course_id === r.id)
+          .map((s) => ({ id: s.id, day: s.day, title: s.title, location: s.location, bg: s.bg, steps: s.steps, ...(s.est ? { est: s.est } : {}), ...(s.requires ? { requires: s.requires } : {}), ...(s.photo ? { photo: s.photo } : {}) })),
       })),
       config: (config.data?.value as AppConfig) ?? SEED_BUNDLE.config,
       spots: spots.error ? [] : (spots.data ?? []).map((r: any) => r.data as Spot),
@@ -148,26 +154,39 @@ class SupabaseRepo implements Repo {
   async deleteProduct(id: string) {
     this.ok(await this.db.from('products').delete().eq('id', id));
   }
+  /** true once the 20261130 migration (scene est/requires/photo, course season/routes) has run */
+  private extras: boolean | null = null;
   async saveCourse(c: Course, previousId?: string) {
     if (previousId && previousId !== c.id) this.ok(await this.db.from('courses').update({ id: c.id }).eq('id', previousId));
-    this.ok(
-      await this.db.from('courses').upsert({
-        id: c.id, category_id: c.categoryId, area: c.area ?? null, title: c.title, subtitle: c.subtitle, description: c.description, region: c.region,
-        entry: c.entry, exit: c.exit, nights: c.nights, days: c.days, difficulty: c.difficulty, party_fit: c.partyFit, party_tips: c.partyTips,
-        start_budget: c.startBudget, cover_bg: c.coverBg, access: c.access, product_id: c.productId || null, is_published: c.isPublished,
-        version: c.version, sort_order: c.sortOrder,
-      }),
-    );
+    const base = {
+      id: c.id, category_id: c.categoryId, area: c.area ?? null, title: c.title, subtitle: c.subtitle, description: c.description, region: c.region,
+      entry: c.entry, exit: c.exit, nights: c.nights, days: c.days, difficulty: c.difficulty, party_fit: c.partyFit, party_tips: c.partyTips,
+      start_budget: c.startBudget, cover_bg: c.coverBg, access: c.access, product_id: c.productId || null, is_published: c.isPublished,
+      version: c.version, sort_order: c.sortOrder,
+    };
+    const scenes = (withExtras: boolean) =>
+      c.scenes.map((s, i) => ({
+        id: s.id, course_id: c.id, sort_order: i, day: s.day, title: s.title, location: s.location, bg: s.bg, steps: s.steps,
+        ...(withExtras ? { est: s.est ?? null, requires: s.requires ?? null, photo: s.photo ?? null } : {}),
+      }));
+    // older databases have no extra columns yet: save without them (run the 20261130 migration to keep timings & conditions)
+    const tryExtras = this.extras !== false;
+    const row: Record<string, unknown> = tryExtras ? { ...base, season: c.season ?? null, routes: c.routes ?? null } : base;
+    let r = await this.db.from('courses').upsert(row);
+    if (r.error && tryExtras && /column/i.test(r.error.message)) {
+      this.extras = false;
+      r = await this.db.from('courses').upsert(base);
+    } else if (!r.error && tryExtras) this.extras = true;
+    this.ok(r);
     const ids = c.scenes.map((s) => s.id);
     const existing = this.ok<any[]>(await this.db.from('scenes').select('id').eq('course_id', c.id));
     const stale = existing.map((e) => e.id).filter((id) => !ids.includes(id));
     if (stale.length) this.ok(await this.db.from('scenes').delete().eq('course_id', c.id).in('id', stale));
-    if (c.scenes.length)
-      this.ok(
-        await this.db.from('scenes').upsert(
-          c.scenes.map((s, i) => ({ id: s.id, course_id: c.id, sort_order: i, day: s.day, title: s.title, location: s.location, bg: s.bg, steps: s.steps })),
-        ),
-      );
+    if (c.scenes.length) this.ok(await this.db.from('scenes').upsert(scenes(this.extras === true)));
+  }
+  /** whether the server keeps scene timings & conditions (null = not known yet) */
+  get savesExtras() {
+    return this.extras;
   }
   async deleteCourse(id: string) {
     this.ok(await this.db.from('courses').delete().eq('id', id));

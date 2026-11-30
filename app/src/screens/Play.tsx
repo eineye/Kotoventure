@@ -260,6 +260,15 @@ export function Play({ id, restart, onQuit, onFinish }: { id: string; restart: b
       ...(r.cash ? { cash: r.cash } : {}),
       flags: r.flags?.length ? Array.from(new Set([...(base.flags ?? []), ...r.flags])) : base.flags,
     };
+    if (r.items && st.trail) {
+      // the chosen way replaces the step's estimate on the trip clock
+      const entry = st.trail.find((x) => x.sceneId === scene.id);
+      if (entry) {
+        const items = [...entry.items.filter((it) => it.label.en !== sim.title.en), ...r.items.map((it) => ({ cat: it.cat, min: it.min, label: it.label, cost: itemCost(it, party) || undefined }))];
+        const end = entry.start + items.reduce((a, it) => a + (it.cat === 'stay' ? 0 : it.min), 0);
+        st = { ...st, clock: { day: scene.day, min: end }, trail: st.trail.map((x) => (x === entry ? { ...x, items, end } : x)) };
+      }
+    }
     if (r.endMin !== undefined) {
       // the planned day replaces the scene's estimate on the clock
       const start = r.startMin ?? st.clock?.min ?? 540;

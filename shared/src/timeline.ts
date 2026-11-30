@@ -33,6 +33,13 @@ export function simEstimate(step: SimStep, party: PartyType): EstItem | null {
   const label = step.title;
   switch (step.sim) {
     case 'exchange': return { min: 15, cat: 'task', label };
+    case 'arrival': {
+      // the recommended way; the chosen one replaces it on the clock when the step is played
+      const plan = cfg.arrival;
+      const op = plan?.options.find((x) => x.best && !x.bad) ?? plan?.options.find((x) => !x.bad);
+      if (!plan || !op || plan.timeInScenes) return null;
+      return { min: op.min, cat: 'move', label, cost: op.fare, perPerson: !op.perCar };
+    }
     case 'atm': return { min: 10, cat: 'task', label };
     case 'tmoney': return { min: 10, cat: 'task', label, cost: 3000, perPerson: true };
     case 'train': {

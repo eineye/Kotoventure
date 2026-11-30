@@ -21,7 +21,7 @@ import { MENUS, linePrice, type Line } from './KioskSim';
 import { PARTY_SIZE, type SimCtx, type SimResult } from './kit';
 
 /** Sims a player who already knows the routine may skip (the day planner is a decision, not a routine). */
-export const canSkip = (step: SimStep) => step.sim !== 'dayplan';
+export const canSkip = (step: SimStep) => step.sim !== 'dayplan' && step.sim !== 'arrival';
 
 /** Pay `total` from the wallet if possible (the change is put back as tidy notes/coins). */
 function payCash(w: Cash, total: number): Cash | null {
