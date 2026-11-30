@@ -8,7 +8,7 @@ const by = (place: string, ...modes: string[]) => modes.map((m) => `by:${place}:
 /**
  * 관광 – Seoul Classic. Based on the most popular first-timer route for foreign visitors:
  * Incheon → Myeongdong → Gyeongbokgung/Bukchon → Seongsu → Namsan → Han River/Hongdae → Incheon.
- * Sample scenario from the brief: a traveller flying in from Australia, 5 nights / 7 days.
+ * Sample scenario from the brief: a first-time traveller flying into Incheon, 5 nights / 7 days.
  */
 export const seoulClassic: Course = {
   id: 'seoul-classic',
@@ -16,8 +16,8 @@ export const seoulClassic: Course = {
   title: { en: 'Seoul Classic', ko: '서울 클래식' },
   subtitle: { en: 'First-timer\'s 5 nights / 7 days', ko: '첫 한국 여행 5박7일' },
   description: {
-    en: 'Fly in from Australia and survive your first Seoul trip: get out of Incheon Airport, eat and sing in Myeongdong, deal with a sudden "che-haet-da" indigestion, then PLAN two free days yourself – opening days, weather, lunch, energy and the last subway all matter. Your early decisions (insurance, umbrella…) come back later!',
-    ko: '호주에서 출발! 인천공항 탈출부터 명동, 노래방, 급체, 경복궁, 성수동, 남산, 한강까지.',
+    en: 'Fly in and survive your first Seoul trip: get out of Incheon Airport, eat and sing in Myeongdong, deal with a sudden "che-haet-da" indigestion, then PLAN two free days yourself – opening days, weather, lunch, energy and the last subway all matter. Your early decisions (insurance, umbrella…) come back later!',
+    ko: '인천공항 도착! 공항 탈출부터 명동, 노래방, 급체, 경복궁, 성수동, 남산, 한강까지.',
   },
   region: { en: 'Seoul', ko: '서울' },
   entry: { kind: 'airport', code: 'ICN', name: { en: 'Incheon International Airport', ko: '인천국제공항' } },
@@ -36,7 +36,7 @@ export const seoulClassic: Course = {
   coverBg: 'palace',
   access: 'base',
   isPublished: true,
-  version: 8,
+  version: 9,
   sortOrder: 1,
   scenes: [
     {
@@ -44,7 +44,7 @@ export const seoulClassic: Course = {
       title: { en: 'Escape Incheon Airport', ko: '인천공항 빠져나가기' },
       location: { en: 'Incheon Airport T1', ko: '인천공항 제1터미널' },
       steps: [
-        say('After a 10-hour overnight flight from Sydney you land at Incheon International Airport. Signs are in Korean, English, Chinese and Japanese.'),
+        { ...say('After a long flight you land at Incheon International Airport. Signs are in Korean, English, Chinese and Japanese.'), home: 'flight' } as Step,
         talk('guide', 'Annyeong! I\'m Kachi the magpie – magpies bring good news in Korea. I\'ll guide your trip!', P('안녕하세요', 'An-nyeong-ha-se-yo', 'Hello')),
         talk('guide', 'Quick question before we start – your choices on this trip will come back later. Think ahead!'),
         ask('medical', 'Back home, before flying: did you buy travel insurance?', [
@@ -54,7 +54,7 @@ export const seoulClassic: Course = {
         ask('law', 'At immigration the officer asks for your documents. What should you have ready?', [
           ok('Passport + my entry approval (K-ETA/visa if my nationality needs one) + hotel address', 'Perfect. Rules for K-ETA/visa change – always check the official site before flying.', { manner: 5 }, 'passport'),
           no('Just a photo of my passport on my phone', 'A photo is not accepted. You need the physical passport.', { energy: -10 }),
-          no('Nothing, Australians never need anything', 'Visa-waiver rules change from year to year. Check before every trip.', { energy: -10 }),
+          no('Nothing – people from my country never need anything', 'Visa-waiver rules change from year to year. Check before every trip.', { energy: -10 }),
         ], 'la-safety'),
         event('weather', 'Welcome weather', 'The arrival screen shows today\'s weather. Korea has four distinct seasons – and they\'ve been getting more extreme lately.', undefined, 'seasons'),
         learn('we-seasons'),
@@ -152,7 +152,7 @@ export const seoulClassic: Course = {
           no('Drag it around Myeongdong for four hours', 'Heavy bags on busy streets – tiring! Korea has handy luggage storage and same-day luggage delivery at major stations.', { energy: -15 }),
         ], 'lo-hotel'),
         talk('staff', 'Of course. Here is your tag. Your room will be ready at 3 pm.', P('짐 좀 맡길 수 있을까요?', 'Jim jom mat-gil su i-sseul-kka-yo?', 'Can I leave my luggage?')),
-        say('You charge your phone – wait, your Australian plug doesn\'t fit! Korean sockets are 220 V with two round pins. You borrow an adapter from the front desk.'),
+        { ...say('You charge your phone – wait, your plug doesn\'t fit! Korean sockets are 220 V with two round pins (Type C/F). You borrow an adapter from the front desk.'), home: 'plug' } as Step,
         say('Myeongdong\'s street food stalls open in the afternoon: tteokbokki, egg bread, grilled cheese lobster, hotteok…'),
         simulate('cashpay', 'money', 'Street-food stall: pay in cash', 'The stall only takes cash. Pick the right notes and coins from your wallet for a cup of tteokbokki and an egg bread – and check your change.', { shop: '명동 노점 Myeongdong street stall', items: [{ name: '떡볶이 Tteokbokki cup', price: 5000 }, { name: '계란빵 Egg bread', price: 2500 }], cashOnly: true }),
         learn('fo-street'),
