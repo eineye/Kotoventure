@@ -206,9 +206,6 @@ export function TrekDetail({ id, onBack }: { id: string; onBack: () => void }) {
             {done.length > 0 && <Btn small kind="ghost" label={ko ? '체크 초기화' : 'Reset checks'} onPress={() => (setDone([]), setJSON(KEY, []))} />}
           </Panel>
         </View>
-        <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
-          <Credit ko={ko} />
-        </View>
       </ScrollView>
 
       <Modal visible={photo !== null} transparent animationType="fade" onRequestClose={() => setPhoto(null)}>
