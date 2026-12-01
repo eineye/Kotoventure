@@ -1682,6 +1682,7 @@ export const DICT: Record<string, string> = {
   "1rzb4e1": "Cibercafé de juegos abierto # h: pide ramyeon a tu sitio.",
   "1rzjqrw": "¡El clásico picnic coreano junto al río!",
   "1rzvetq": "Menú de bulgogi para envolver",
+  "1rzwzfb": "Cortesía de Incheon-in",
   "1s0kv04": "Cada ciudad de Gyeonggi tiene su propio sistema de bicis (en Ansan se llama \"Pedalro\"); aquí alquilas una e-bike compartida por app.",
   "1s0n6a3": "Cartera: elige una tarjeta y toca el lector",
   "1s0op6g": "Elige lugares",
