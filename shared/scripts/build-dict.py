@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build shared/src/i18n/dict/{ja,zh,es}.ts from translation tables.
+"""Build shared/src/i18n/dict/{ja,zh,es,vi,th}.ts from translation tables.
 
 usage: build-dict.py <source.tsv>... --tl <dir>
   source.tsv : <key>\t<English>        (key = fnv32 base36 of the normalised English, see translate.ts)
@@ -36,7 +36,7 @@ for f in sources:
         k, s = line.split('\t', 1)
         en[k] = s.replace('\\n', '\n')
 root = os.path.join(os.path.dirname(__file__), '..', 'src', 'i18n', 'dict')
-for lang in ['ja', 'zh', 'es']:
+for lang in ['ja', 'zh', 'es', 'vi', 'th']:
     tr = {}
     for f in sorted(glob.glob(os.path.join(tl, f'{lang}-*.tsv'))):
         for line in open(f, encoding='utf-8'):

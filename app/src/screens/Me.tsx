@@ -45,6 +45,8 @@ export function Me() {
           <Chip label="日本語" active={lang === 'ja'} onPress={() => updateProfile({ lang: 'ja' })} />
           <Chip label="简体中文" active={lang === 'zh'} onPress={() => updateProfile({ lang: 'zh' })} />
           <Chip label="Español" active={lang === 'es'} onPress={() => updateProfile({ lang: 'es' })} />
+          <Chip label="Tiếng Việt" active={lang === 'vi'} onPress={() => updateProfile({ lang: 'vi' })} />
+          <Chip label="ภาษาไทย" active={lang === 'th'} onPress={() => updateProfile({ lang: 'th' })} />
         </View>
         <H size={17} style={{ marginTop: 14 }}>
           📅 {lang === 'ko' ? '여행하는 달' : 'Travel month'}

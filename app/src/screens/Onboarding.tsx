@@ -40,8 +40,8 @@ const LANGUAGES: { id: string; label: string; sub: string; ready: boolean }[] =
       sub: "Chinese (Traditional)",
       ready: false,
     },
-    { id: "vi", label: "Tiếng Việt", sub: "Vietnamese", ready: false },
-    { id: "th", label: "ภาษาไทย", sub: "Thai", ready: false },
+    { id: "vi", label: "Tiếng Việt", sub: "Vietnamese", ready: true },
+    { id: "th", label: "ภาษาไทย", sub: "Thai", ready: true },
     { id: "id", label: "Bahasa Indonesia", sub: "Indonesian", ready: false },
     { id: "es", label: "Español", sub: "Spanish", ready: true },
     { id: "fr", label: "Français", sub: "French", ready: false },
@@ -52,7 +52,7 @@ const LANGUAGES: { id: string; label: string; sub: string; ready: boolean }[] =
 export function Onboarding({ onDone }: { onDone: () => void }) {
   const { signUp } = useStore();
   const [step, setStep] = useState(-1);
-  const [lang, setLang] = useState<"en" | "ko" | "ja" | "zh" | "es">("en");
+  const [lang, setLang] = useState<"en" | "ko" | "ja" | "zh" | "es" | "vi" | "th">("en");
   const [nickname, setNickname] = useState("");
   const [country, setCountry] = useState<string | null>(null);
   const [month, setMonth] = useState(() => new Date().getMonth() + 1);
@@ -128,7 +128,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
                       testID={`lang-${l.id}`}
                       disabled={!l.ready}
                       onPress={() =>
-                        setLang(l.id as "en" | "ko" | "ja" | "zh" | "es")
+                        setLang(l.id as "en" | "ko" | "ja" | "zh" | "es" | "vi" | "th")
                       }
                       accessibilityRole="button"
                       accessibilityState={{

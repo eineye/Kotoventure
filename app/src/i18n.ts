@@ -120,5 +120,5 @@ const ko: Dict = {
 };
 export const STRINGS = { en, ko };
 export type Lang = keyof typeof STRINGS;
-/** ja/zh/es use the English table; the Text component translates it. */
+/** ja/zh/es/vi/th use the English table; the Text component translates it. */
 export const t = (lang: string | undefined) => STRINGS[(lang ?? 'en') as Lang] ?? en;

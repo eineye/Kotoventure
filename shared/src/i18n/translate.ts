@@ -1,5 +1,5 @@
 /**
- * Runtime translation for languages beyond English/Korean (ja, zh, es).
+ * Runtime translation for languages beyond English/Korean (ja, zh, es, vi, th).
  * Content keeps English as the source; every English sentence is looked up in a per-language dictionary.
  * Numbers are placeholders (#), so "3 people" and "5 people" share one entry. Sentences built from
  * generator templates ("Order at X") are matched by patterns and their parts translated recursively.
@@ -7,12 +7,15 @@
 import { DICT as JA } from './dict/ja';
 import { DICT as ZH } from './dict/zh';
 import { DICT as ES } from './dict/es';
+import { DICT as VI } from './dict/vi';
+import { DICT as TH } from './dict/th';
 
-export type Lang = 'en' | 'ko' | 'ja' | 'zh' | 'es';
+export type Lang = 'en' | 'ko' | 'ja' | 'zh' | 'es' | 'vi' | 'th';
 /** languages translated through the dictionaries (en and ko are written in the content itself) */
-export const DICT_LANGS = ['ja', 'zh', 'es'] as const;
+export const DICT_LANGS = ['ja', 'zh', 'es', 'vi', 'th'] as const;
 export type DictLang = (typeof DICT_LANGS)[number];
-const DICTS: Record<DictLang, Record<string, string>> = { ja: JA, zh: ZH, es: ES };
+const DICTS: Record<DictLang, Record<string, string>> = { ja: JA, zh: ZH, es: ES, vi: VI, th: TH };
+export const isDictLang = (l: string): l is DictLang => (DICT_LANGS as readonly string[]).includes(l);
 
 export const fnv = (s: string) => {
   let h = 2166136261;
@@ -227,12 +230,148 @@ export const TEMPLATES: Record<DictLang, Tpl[]> = {
     [/^My (.+) trip$/, (m, t) => `Mi viaje a ${t(m[1])}`],
     [/^(\d+) nights? \/ (\d+) days? · (\d+) places$/, (m) => `${m[1]} noches / ${m[2]} días · ${m[3]} lugares`],
   ],
+  vi: [
+    [/^Fares are for your party of (\d+) \(a taxi takes up to 4\)\.$/, (m) => `Giá vé tính cho nhóm ${m[1]} người của bạn (mỗi taxi chở tối đa 4 người).`],
+    [/^Getting to (.+)$/, (m, t) => `Đi đến ${t(m[1])}`],
+    [/^Local bus \/ subway to (.+)$/, (m, t) => `Xe buýt / tàu điện ngầm đến ${t(m[1])}`],
+    [/^🚏 Stop map · bus (\S+)$/, (m) => `🚏 Sơ đồ trạm · xe buýt ${m[1]}`],
+    [/^🗺️ Bus (\S+) · where you are$/, (m) => `🗺️ Xe buýt ${m[1]} · vị trí của bạn`],
+    // entry routes (courses/routes.ts)
+    [/^Fly direct to (.+)$/, (m, t) => `Bay thẳng đến ${t(m[1])}`],
+    [/^Incheon \+ (KTX|KTX-Eum|ITX-Saemaeul)$/, (m) => `Incheon + ${m[1]}`],
+    [/^Local transport to (.+)$/, (m, t) => `Phương tiện địa phương đến ${t(m[1])}`],
+    [/^(KTX|KTX-Eum|ITX-Saemaeul) (.+?) → (.+)$/, (m, t) => `${m[1]} ${t(m[2])} → ${t(m[3])}`],
+    [/^Airport bus (.+?) → (.+)$/, (m, t) => `Xe buýt sân bay ${t(m[1])} → ${t(m[2])}`],
+    [/^Domestic flight (.+?) → (.+)$/, (m, t) => `Chuyến bay nội địa ${t(m[1])} → ${t(m[2])}`],
+    [/^Subway line 1 (.+?) → (.+)$/, (m, t) => `Tàu điện ngầm tuyến 1 ${t(m[1])} → ${t(m[2])}`],
+    [/^AREX (.+?) → (.+)$/, (m, t) => `AREX ${t(m[1])} → ${t(m[2])}`],
+    [/^AREX to Seoul Station, then (KTX|KTX-Eum|ITX-Saemaeul) to (.+)$/, (m, t) => `AREX đến ga Seoul, rồi đi ${m[1]} đến ${t(m[2])}`],
+    [/^AREX and subway to (.+?), then (KTX|KTX-Eum|ITX-Saemaeul) to (.+)$/, (m, t) => `AREX và tàu điện ngầm đến ${t(m[1])}, rồi đi ${m[2]} đến ${t(m[3])}`],
+    [/^AREX to Gimpo, then a domestic flight to (.+)$/, (m, t) => `AREX đến Gimpo, rồi bay nội địa đến ${t(m[1])}`],
+    [/^Airport limousine bus from Incheon straight to (.+)$/, (m, t) => `Xe buýt limousine sân bay từ Incheon đi thẳng đến ${t(m[1])}`],
+    [/^At (.+?) Station, find (.+?) on the KTX map and buy tickets for your whole party\. Try to arrive by ([\d:]+)\.$/, (m, t) => `Tại ga ${t(m[1])}, tìm ${t(m[2])} trên bản đồ KTX và mua vé cho cả nhóm. Cố gắng đến nơi trước ${m[3]}.`],
+    [/^(.+) bus terminal$/, (m, t) => `Bến xe buýt ${t(m[1])}`],
+    [/^(.+) Station$/, (m, t) => `Ga ${t(m[1])}`],
+    [/^To (?!your )(.+)$/, (m, t) => `Đến ${t(m[1])}`],
+    [/^(🚇|🚌) (?:Subway|Bus) to (.+) \((\d+) min, (₩[\d,]+)\)$/, (m, t) => `${m[1]} ${m[1] === '🚇' ? 'Tàu điện ngầm' : 'Xe buýt'} đến ${t(m[2])} (${m[3]} phút, ${m[4]})`],
+    [/^(.+): meal, (\d+) min(?: \((₩[\d,]+)\))?$/, (m, t) => `${t(m[1])}: bữa ăn, ${m[2]} phút${m[3] ? ` (${m[3]})` : ''}`],
+    [/^(.+): (\d+) min(?: \((₩[\d,]+)\))?$/, (m, t) => `${t(m[1])}: ${m[2]} phút${m[3] ? ` (${m[3]})` : ''}`],
+    [/^(.+) opens at ([\d:]+) – waiting (\d+) min\.$/, (m, t) => `${t(m[1])} mở cửa lúc ${m[2]} – phải chờ ${m[3]} phút.`],
+    [/^🥵 Heat at (.+): outdoor sightseeing in the afternoon heat \(energy −(\d+)\)\.$/, (m, t) => `🥵 Nắng nóng ở ${t(m[1])}: tham quan ngoài trời giữa trưa nắng (năng lượng −${m[2]}).`],
+    [/^🌧️ Downpour at (.+) and no umbrella – soaked \(energy −(\d+)\)\.$/, (m, t) => `🌧️ Mưa lớn ở ${t(m[1])} mà không có ô – ướt sũng (năng lượng −${m[2]}).`],
+    [/^✨ Night view from (.+)!$/, (m, t) => `✨ Ngắm cảnh đêm từ ${t(m[1])}!`],
+    [/^(.+) is CLOSED on (\w+)! The trip was wasted\.$/, (m, t) => `${t(m[1])} ĐÓNG CỬA vào ${t(m[2])}! Chuyến đi thành công cốc.`],
+    [/^🌀 Typhoon warning: (.+) is closed \/ unsafe \(outdoor\)\. Trip wasted\.$/, (m, t) => `🌀 Cảnh báo bão: ${t(m[1])} đóng cửa / không an toàn (ngoài trời). Chuyến đi công cốc.`],
+    [/^Very late lunch at (.+) – you were starving by then \(energy −(\d+)\)\.$/, (m, t) => `Ăn trưa rất muộn ở ${t(m[1])} – lúc đó bạn đã đói lả (năng lượng −${m[2]}).`],
+    [/^Too late for (.+) \(last entry ([\d:]+)\)\.$/, (m, t) => `Đã quá muộn để vào ${t(m[1])} (lượt vào cuối ${m[2]}).`],
+    [/^(?:start at|leave the) (.+)$/, (m, t) => `xuất phát từ ${t(m[1])}`],
+    [/^Paid (₩[\d,]+) for (₩[\d,]+) \((.+)\)$/, (m) => `Đã trả ${m[1]} cho ${m[2]} (${m[3]})`],
+    [/^(\S+) → ([^.]+)\. (.+)$/, (m, t) => `${m[1]} → ${t(m[2])}. ${t(m[3])}`],
+    [/^(.+?) → (.+)$/, (m, t) => `${t(m[1])} → ${t(m[2])}`],
+    [/^Order at (.+)$/, (m, t) => `Gọi món tại ${t(m[1])}`],
+    [/^How do you get to (.+)\?$/, (m, t) => `Bạn đi đến ${t(m[1])} bằng cách nào?`],
+    [/^Taxi to (.+)$/, (m, t) => `Taxi đến ${t(m[1])}`],
+    [/^Bus to (.+)$/, (m, t) => `Xe buýt đến ${t(m[1])}`],
+    [/^(.+) tickets$/, (m, t) => `Vé ${t(m[1])}`],
+    [/^(.+) ticket office$/, (m, t) => `Quầy vé ${t(m[1])}`],
+    [/^Café kiosk at (.+)$/, (m, t) => `Máy gọi món ở quán cà phê tại ${t(m[1])}`],
+    [/^Walk to (.+)$/, (m, t) => `Đi bộ đến ${t(m[1])}`],
+    [/^Subway \/ bus to (.+)$/, (m, t) => `Tàu điện ngầm / xe buýt đến ${t(m[1])}`],
+    [/^Back to (.+)$/, (m, t) => `Quay lại ${t(m[1])}`],
+    [/^Arrive at (.+)$/, (m, t) => `Đến ${t(m[1])}`],
+    [/^To your (.+)$/, (m, t) => `Về ${t(m[1])} của bạn`],
+    [/^Your (.+)$/, (m, t) => `${t(m[1])} của bạn`],
+    [/^Night at the (.+)$/, (m, t) => `Nghỉ đêm tại ${t(m[1])}`],
+    [/^Night (\d+) at the (.+)$/, (m, t) => `Đêm thứ ${m[1]} tại ${t(m[2])}`],
+    [/^(.+) self check-in$/, (m, t) => `Tự nhận phòng ${t(m[1])}`],
+    [/^(.+) \(per person\)$/, (m, t) => `${t(m[1])} (mỗi người)`],
+    [/^Day (\d+) morning$/, (m) => `Sáng ngày ${m[1]}`],
+    [/^(\d\d:\d\d) · (.+)$/, (m, t) => `${m[1]} · ${t(m[2])}`],
+    [/^Evening of day (\d+)\. You check into your (.+)\.$/, (m, t) => `Tối ngày ${m[1]}. Bạn nhận phòng tại ${t(m[2])}.`],
+    [/^Day (\d+)\. Time to head back to (.+)\.$/, (m, t) => `Ngày ${m[1]}. Đến lúc quay về ${t(m[2])}.`],
+    [/^What a trip – (.+)! See you on the next mission\.$/, (m, t) => `Thật là một chuyến đi – ${t(m[1])}! Hẹn gặp lại ở nhiệm vụ tiếp theo.`],
+    [/^Call a taxi in the app to (.+) – check the Korean address and the plate number\.$/, (m, t) => `Gọi taxi bằng ứng dụng đến ${t(m[1])} – kiểm tra địa chỉ tiếng Hàn và biển số xe.`],
+    [/^Take city bus (\S+): find it on the arrival board, tap in at the front, ring the bell and tap out at the back door\.$/, (m) => `Đi xe buýt nội thành ${m[1]}: tìm trên bảng giờ đến, quẹt thẻ khi lên cửa trước, bấm chuông và quẹt thẻ khi xuống cửa sau.`],
+    [/^Buy tickets for your party at the (.+) ticket office( \(you are all wearing hanbok today!\))?, then scan in at the gate\.$/, (m, t) => `Mua vé cho cả nhóm tại quầy vé ${t(m[1])}${m[2] ? ' (hôm nay cả nhóm đều mặc hanbok!)' : ''}, rồi quét vé ở cổng.`],
+    [/^Your own itinerary: (.+)\.$/, (m, t) => `Lịch trình của riêng bạn: ${m[1].split(' → ').map(t).join(' → ')}.`],
+    [/^My (.+) trip$/, (m, t) => `Chuyến đi ${t(m[1])} của tôi`],
+    [/^(\d+) nights? \/ (\d+) days? · (\d+) places$/, (m) => `${m[1]} đêm / ${m[2]} ngày · ${m[3]} địa điểm`],
+  ],
+  th: [
+    [/^Fares are for your party of (\d+) \(a taxi takes up to 4\)\.$/, (m) => `ค่าโดยสารคิดสำหรับกลุ่มของคุณ ${m[1]} คน (แท็กซี่ 1 คันนั่งได้สูงสุด 4 คน)`],
+    [/^Getting to (.+)$/, (m, t) => `การเดินทางไป ${t(m[1])}`],
+    [/^Local bus \/ subway to (.+)$/, (m, t) => `รถเมล์ / รถไฟใต้ดินไป ${t(m[1])}`],
+    [/^🚏 Stop map · bus (\S+)$/, (m) => `🚏 แผนที่ป้ายรถเมล์ · รถเมล์สาย ${m[1]}`],
+    [/^🗺️ Bus (\S+) · where you are$/, (m) => `🗺️ รถเมล์สาย ${m[1]} · ตำแหน่งของคุณ`],
+    // entry routes (courses/routes.ts)
+    [/^Fly direct to (.+)$/, (m, t) => `บินตรงไป ${t(m[1])}`],
+    [/^Incheon \+ (KTX|KTX-Eum|ITX-Saemaeul)$/, (m) => `อินชอน + ${m[1]}`],
+    [/^Local transport to (.+)$/, (m, t) => `ขนส่งท้องถิ่นไป ${t(m[1])}`],
+    [/^(KTX|KTX-Eum|ITX-Saemaeul) (.+?) → (.+)$/, (m, t) => `${m[1]} ${t(m[2])} → ${t(m[3])}`],
+    [/^Airport bus (.+?) → (.+)$/, (m, t) => `รถบัสสนามบิน ${t(m[1])} → ${t(m[2])}`],
+    [/^Domestic flight (.+?) → (.+)$/, (m, t) => `เที่ยวบินในประเทศ ${t(m[1])} → ${t(m[2])}`],
+    [/^Subway line 1 (.+?) → (.+)$/, (m, t) => `รถไฟใต้ดินสาย 1 ${t(m[1])} → ${t(m[2])}`],
+    [/^AREX (.+?) → (.+)$/, (m, t) => `AREX ${t(m[1])} → ${t(m[2])}`],
+    [/^AREX to Seoul Station, then (KTX|KTX-Eum|ITX-Saemaeul) to (.+)$/, (m, t) => `AREX ไปสถานีโซล แล้วต่อ ${m[1]} ไป ${t(m[2])}`],
+    [/^AREX and subway to (.+?), then (KTX|KTX-Eum|ITX-Saemaeul) to (.+)$/, (m, t) => `AREX และรถไฟใต้ดินไป ${t(m[1])} แล้วต่อ ${m[2]} ไป ${t(m[3])}`],
+    [/^AREX to Gimpo, then a domestic flight to (.+)$/, (m, t) => `AREX ไปกิมโป แล้วต่อเที่ยวบินในประเทศไป ${t(m[1])}`],
+    [/^Airport limousine bus from Incheon straight to (.+)$/, (m, t) => `รถลีมูซีนสนามบินจากอินชอนตรงไป ${t(m[1])}`],
+    [/^At (.+?) Station, find (.+?) on the KTX map and buy tickets for your whole party\. Try to arrive by ([\d:]+)\.$/, (m, t) => `ที่สถานี ${t(m[1])} หา ${t(m[2])} บนแผนที่ KTX แล้วซื้อตั๋วให้ทุกคนในกลุ่ม พยายามไปให้ถึงก่อน ${m[3]}`],
+    [/^(.+) bus terminal$/, (m, t) => `สถานีขนส่ง ${t(m[1])}`],
+    [/^(.+) Station$/, (m, t) => `สถานี ${t(m[1])}`],
+    [/^To (?!your )(.+)$/, (m, t) => `ไป ${t(m[1])}`],
+    [/^(🚇|🚌) (?:Subway|Bus) to (.+) \((\d+) min, (₩[\d,]+)\)$/, (m, t) => `${m[1]} ${m[1] === '🚇' ? 'รถไฟใต้ดิน' : 'รถเมล์'}ไป ${t(m[2])} (${m[3]} นาที, ${m[4]})`],
+    [/^(.+): meal, (\d+) min(?: \((₩[\d,]+)\))?$/, (m, t) => `${t(m[1])}: มื้ออาหาร ${m[2]} นาที${m[3] ? ` (${m[3]})` : ''}`],
+    [/^(.+): (\d+) min(?: \((₩[\d,]+)\))?$/, (m, t) => `${t(m[1])}: ${m[2]} นาที${m[3] ? ` (${m[3]})` : ''}`],
+    [/^(.+) opens at ([\d:]+) – waiting (\d+) min\.$/, (m, t) => `${t(m[1])} เปิด ${m[2]} น. – ต้องรอ ${m[3]} นาที`],
+    [/^🥵 Heat at (.+): outdoor sightseeing in the afternoon heat \(energy −(\d+)\)\.$/, (m, t) => `🥵 ร้อนจัดที่ ${t(m[1])}: เที่ยวกลางแจ้งตอนบ่ายที่แดดแรง (พลังงาน −${m[2]})`],
+    [/^🌧️ Downpour at (.+) and no umbrella – soaked \(energy −(\d+)\)\.$/, (m, t) => `🌧️ ฝนตกหนักที่ ${t(m[1])} แต่ไม่มีร่ม – เปียกโชก (พลังงาน −${m[2]})`],
+    [/^✨ Night view from (.+)!$/, (m, t) => `✨ วิวกลางคืนจาก ${t(m[1])}!`],
+    [/^(.+) is CLOSED on (\w+)! The trip was wasted\.$/, (m, t) => `${t(m[1])} ปิดทุก${t(m[2])}! เสียเที่ยวเปล่า`],
+    [/^🌀 Typhoon warning: (.+) is closed \/ unsafe \(outdoor\)\. Trip wasted\.$/, (m, t) => `🌀 เตือนภัยไต้ฝุ่น: ${t(m[1])} ปิด / ไม่ปลอดภัย (กลางแจ้ง) เสียเที่ยวเปล่า`],
+    [/^Very late lunch at (.+) – you were starving by then \(energy −(\d+)\)\.$/, (m, t) => `กินมื้อกลางวันสายมากที่ ${t(m[1])} – ตอนนั้นหิวจนแทบไม่ไหว (พลังงาน −${m[2]})`],
+    [/^Too late for (.+) \(last entry ([\d:]+)\)\.$/, (m, t) => `สายเกินไปสำหรับ ${t(m[1])} (เข้าได้ถึง ${m[2]} น.)`],
+    [/^(?:start at|leave the) (.+)$/, (m, t) => `ออกเดินทางจาก ${t(m[1])}`],
+    [/^Paid (₩[\d,]+) for (₩[\d,]+) \((.+)\)$/, (m) => `จ่าย ${m[1]} สำหรับ ${m[2]} (${m[3]})`],
+    [/^(\S+) → ([^.]+)\. (.+)$/, (m, t) => `${m[1]} → ${t(m[2])} ${t(m[3])}`],
+    [/^(.+?) → (.+)$/, (m, t) => `${t(m[1])} → ${t(m[2])}`],
+    [/^Order at (.+)$/, (m, t) => `สั่งอาหารที่ ${t(m[1])}`],
+    [/^How do you get to (.+)\?$/, (m, t) => `คุณจะไป ${t(m[1])} อย่างไร?`],
+    [/^Taxi to (.+)$/, (m, t) => `แท็กซี่ไป ${t(m[1])}`],
+    [/^Bus to (.+)$/, (m, t) => `รถเมล์ไป ${t(m[1])}`],
+    [/^(.+) tickets$/, (m, t) => `ตั๋ว ${t(m[1])}`],
+    [/^(.+) ticket office$/, (m, t) => `ห้องขายตั๋ว ${t(m[1])}`],
+    [/^Café kiosk at (.+)$/, (m, t) => `ตู้สั่งเครื่องดื่มในคาเฟ่ที่ ${t(m[1])}`],
+    [/^Walk to (.+)$/, (m, t) => `เดินไป ${t(m[1])}`],
+    [/^Subway \/ bus to (.+)$/, (m, t) => `รถไฟใต้ดิน / รถเมล์ไป ${t(m[1])}`],
+    [/^Back to (.+)$/, (m, t) => `กลับไป ${t(m[1])}`],
+    [/^Arrive at (.+)$/, (m, t) => `ถึง ${t(m[1])}`],
+    [/^To your (.+)$/, (m, t) => `ไป${t(m[1])}ของคุณ`],
+    [/^Your (.+)$/, (m, t) => `${t(m[1])}ของคุณ`],
+    [/^Night at the (.+)$/, (m, t) => `พักค้างคืนที่ ${t(m[1])}`],
+    [/^Night (\d+) at the (.+)$/, (m, t) => `คืนที่ ${m[1]} ที่ ${t(m[2])}`],
+    [/^(.+) self check-in$/, (m, t) => `เช็กอินด้วยตัวเองที่ ${t(m[1])}`],
+    [/^(.+) \(per person\)$/, (m, t) => `${t(m[1])} (ต่อคน)`],
+    [/^Day (\d+) morning$/, (m) => `เช้าวันที่ ${m[1]}`],
+    [/^(\d\d:\d\d) · (.+)$/, (m, t) => `${m[1]} · ${t(m[2])}`],
+    [/^Evening of day (\d+)\. You check into your (.+)\.$/, (m, t) => `ค่ำวันที่ ${m[1]} คุณเช็กอินที่${t(m[2])}`],
+    [/^Day (\d+)\. Time to head back to (.+)\.$/, (m, t) => `วันที่ ${m[1]} ได้เวลากลับไป ${t(m[2])}`],
+    [/^What a trip – (.+)! See you on the next mission\.$/, (m, t) => `ทริปสุดยอดมาก – ${t(m[1])}! เจอกันในภารกิจหน้า`],
+    [/^Call a taxi in the app to (.+) – check the Korean address and the plate number\.$/, (m, t) => `เรียกแท็กซี่ผ่านแอปไป ${t(m[1])} – ตรวจที่อยู่ภาษาเกาหลีและเลขทะเบียนรถ`],
+    [/^Take city bus (\S+): find it on the arrival board, tap in at the front, ring the bell and tap out at the back door\.$/, (m) => `ขึ้นรถเมล์สาย ${m[1]}: หาสายนี้บนป้ายแสดงเวลารถมา แตะบัตรตอนขึ้นประตูหน้า กดกริ่ง แล้วแตะบัตรตอนลงประตูหลัง`],
+    [/^Buy tickets for your party at the (.+) ticket office( \(you are all wearing hanbok today!\))?, then scan in at the gate\.$/, (m, t) => `ซื้อตั๋วให้ทุกคนในกลุ่มที่ห้องขายตั๋ว ${t(m[1])}${m[2] ? ' (วันนี้ทุกคนใส่ฮันบก!)' : ''} แล้วสแกนตั๋วที่ประตูทางเข้า`],
+    [/^Your own itinerary: (.+)\.$/, (m, t) => `แผนเที่ยวของคุณเอง: ${m[1].split(' → ').map(t).join(' → ')}`],
+    [/^My (.+) trip$/, (m, t) => `ทริป${t(m[1])}ของฉัน`],
+    [/^(\d+) nights? \/ (\d+) days? · (\d+) places$/, (m) => `${m[1]} คืน / ${m[2]} วัน · ${m[3]} แห่ง`],
+  ],
 };
 
 /** UI sentences from the practice simulations; captured names (often Korean + English) are kept as they are. */
 const SIM_PHRASES: Record<DictLang, Record<string, string>> = {
   ja: { reallife: '· 実際は約', photos: '実際の写真を見る：', ordered: '注文：', bought: '購入：', said: '言ったこと：', dest: '目的地：{0}――どのバスに乗る？', stopmap: '停留所の路線図によると、{0}番バスは{1}に止まります。バスの色で路線の種類がわかります。', here: '{0}番バスが来ました！前のドアから乗りましょう。', arriving: '{0}に到着。後ろのドアから降りましょう。', gettingoff: '{0}で降車', found: '到着案内板で{0}番バスを見つけた', address: '韓国語の住所で目的地を設定：{0}' },
   zh: { reallife: '· 实际约', photos: '查看实景照片：', ordered: '已点：', bought: '已购买：', said: '说了：', dest: '目的地：{0}——坐哪路公交？', stopmap: '站牌上的线路图显示{0}路公交停靠{1}。公交的颜色代表线路类型。', here: '{0}路公交来了！从前门上车。', arriving: '即将到达{0}。请从后门下车。', gettingoff: '在{0}下车', found: '在到站信息屏上找到了{0}路公交', address: '用韩文地址设置目的地：{0}' },
+  vi: { reallife: '· ngoài đời thực ~', photos: 'Xem ảnh thật: ', ordered: 'Đã gọi: ', bought: 'Đã mua: ', said: 'Bạn đã nói: ', dest: 'Điểm đến: {0} – bạn đi xe buýt nào?', stopmap: 'Sơ đồ ở trạm cho thấy xe buýt {0} dừng ở {1}. Màu xe buýt cho biết loại tuyến.', here: 'Xe buýt {0} đến rồi! Lên xe bằng cửa trước.', arriving: 'Sắp đến {0}. Xuống xe bằng cửa sau.', gettingoff: 'Xuống xe tại {0}', found: 'Đã tìm thấy xe buýt {0} trên bảng giờ đến', address: 'Đặt điểm đến bằng địa chỉ tiếng Hàn: {0}' },
+  th: { reallife: '· ชีวิตจริงประมาณ ', photos: 'ดูรูปจริง: ', ordered: 'สั่งแล้ว: ', bought: 'ซื้อแล้ว: ', said: 'คุณพูดว่า: ', dest: 'จุดหมาย: {0} – จะขึ้นรถเมล์สายไหน?', stopmap: 'แผนที่ที่ป้ายบอกว่ารถเมล์สาย {0} จอดที่ {1} สีของรถเมล์บอกประเภทของสาย', here: 'รถเมล์สาย {0} มาแล้ว! ขึ้นทางประตูหน้า', arriving: 'กำลังจะถึง {0} ลงทางประตูหลัง', gettingoff: 'ลงที่ {0}', found: 'เจอรถเมล์สาย {0} บนป้ายแสดงเวลารถมาแล้ว', address: 'ตั้งจุดหมายด้วยที่อยู่ภาษาเกาหลี: {0}' },
   es: { reallife: '· en la vida real ~', photos: 'Ver fotos reales: ', ordered: 'Pedido: ', bought: 'Comprado: ', said: 'Dijiste: ', dest: 'Destino: {0}. ¿Qué autobús tomas?', stopmap: 'El mapa de la parada muestra que el autobús {0} para en {1}. El color del autobús indica el tipo de línea.', here: '¡Llega el autobús {0}! Sube por la puerta delantera.', arriving: 'Llegando a {0}. Baja por la puerta trasera.', gettingoff: 'Bajando en {0}', found: 'Encontré el autobús {0} en el panel de llegadas', address: 'Destino fijado con la dirección coreana: {0}' },
 };
 const fill = (t: string, ...a: string[]) => t.replace(/\{(\d)\}/g, (_, i) => a[Number(i)]);
@@ -241,12 +380,14 @@ const UNITS: Record<DictLang, { h: string; min: string; night: string; s: string
   ja: { h: '時間', min: '分', night: '泊', s: '秒' },
   zh: { h: '小时', min: '分钟', night: '过夜', s: '秒' },
   es: { h: ' h', min: ' min', night: 'noche', s: ' s' },
+  vi: { h: ' giờ', min: ' phút', night: 'qua đêm', s: ' giây' },
+  th: { h: ' ชม.', min: ' นาที', night: 'ค้างคืน', s: ' วินาที' },
 };
 function localDuration(s: string, lang: DictLang): string | undefined {
   const rest = s.replace(/\d+\s*(h|min)\b|overnight|[~·\s]|[^\p{L}\p{N}]/gu, '');
   if (/[A-Za-z]/.test(rest)) return undefined;
   const u = UNITS[lang];
-  return s.replace(/(\d+)\s*h\s+(?=\d)/g, lang === 'es' ? '$1 h ' : `$1${u.h}`).replace(/(\d+)\s*h\b/g, `$1${u.h}`).replace(/(\d+)\s*min\b/g, `$1${u.min}`).replace(/overnight/g, u.night);
+  return s.replace(/(\d+)\s*h\s+(?=\d)/g, lang === 'es' ? '$1 h ' : lang === 'vi' || lang === 'th' ? `$1${u.h} ` : `$1${u.h}`).replace(/(\d+)\s*h\b/g, `$1${u.h}`).replace(/(\d+)\s*min\b/g, `$1${u.min}`).replace(/overnight/g, u.night);
 }
 function simPhrase(s: string, lang: DictLang): string | undefined {
   const P = SIM_PHRASES[lang];
@@ -273,7 +414,7 @@ function simPhrase(s: string, lang: DictLang): string | undefined {
 
 const caches: Record<string, Map<string, string>> = {};
 /** strings that had no translation (dev tooling reads this to find gaps) */
-export const MISSING: Record<string, Set<string>> = { ja: new Set(), zh: new Set(), es: new Set() };
+export const MISSING: Record<string, Set<string>> = Object.fromEntries(DICT_LANGS.map((l) => [l, new Set<string>()]));
 
 const found: Record<string, Map<string, string | undefined>> = {};
 function lookupCached(s: string, lang: DictLang): string | undefined {
@@ -326,14 +467,14 @@ function lookup(s: string, lang: DictLang): string | undefined {
   const parts = s.split(/(?<=[.!?])\s+(?=[A-Z"🌶])/);
   if (parts.length > 1) {
     const tr = parts.map((x) => lookupCached(x, lang));
-    if (tr.every((x) => x !== undefined)) return tr.join(lang === 'es' ? ' ' : '');
+    if (tr.every((x) => x !== undefined)) return tr.join(lang === 'ja' || lang === 'zh' ? '' : ' ');
   }
   return undefined;
 }
 
-/** Translate one English string into ja/zh/es (returns the input for en/ko or when unknown). */
+/** Translate one English string into ja/zh/es/vi/th (returns the input for en/ko or when unknown). */
 export function translateText(s: string, lang: string): string {
-  if (lang !== 'ja' && lang !== 'zh' && lang !== 'es') return s;
+  if (!isDictLang(lang)) return s;
   if (!s || !/[A-Za-z]/.test(s)) return s;
   const cache = (caches[lang] ??= new Map());
   const c = cache.get(s);
