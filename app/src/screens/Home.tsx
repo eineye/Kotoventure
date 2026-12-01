@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Image, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { Image, Pressable, ScrollView, Text as RNText, View, useWindowDimensions } from 'react-native';
 import { Text } from '../ui/Text';
 import { AREAS, PARTY_TYPES, recommend, tr, type Course } from '@kotoventure/shared';
 import { Background } from '../art/backgrounds';
@@ -15,6 +15,7 @@ import { Kit } from './Kit';
 import { UpdateBanner } from '../update';
 
 const INCHEONIN_LOGO = require('../../assets/trek/incheonin-logo.png');
+const INCHEONIN_SOURCE = 'Source: Incheonin – Paving the Way for Citizen Journalism (http://www.incheonin.com)';
 
 export type Tab = 'missions' | 'guide' | 'kit' | 'me';
 
@@ -110,9 +111,14 @@ function Missions({ openCourse, openPlanner, openTreks }: { openCourse: (id: str
           <Text style={{ color: '#D7E8DC', fontSize: 12, fontWeight: '700' }}>
             {lang === 'ko' ? '잘 알려지지 않은 곳을 오직 걸어서만 – 코스·지도·식사 안내' : 'Lesser-known places on foot only – route, map and food tips'}
           </Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: '#FFF', borderRadius: 6, paddingHorizontal: 7, paddingVertical: 3, marginTop: 6 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', maxWidth: '100%', backgroundColor: '#FFF', borderRadius: 6, paddingHorizontal: 7, paddingVertical: 3, marginTop: 6 }}>
             <Image source={INCHEONIN_LOGO} style={{ width: 45, height: 16 }} resizeMode="contain" />
-            <Text style={{ fontSize: 11, fontWeight: '800', color: '#5A5A5F' }}>{lang === 'ko' ? '인천in 제공' : 'Provided by Incheon-in'}</Text>
+            {lang === 'ko' ? (
+              <Text style={{ fontSize: 11, fontWeight: '800', color: '#5A5A5F' }}>인천in 제공</Text>
+            ) : (
+              // the outlet's own English credit line – kept in English for every language
+              <RNText style={{ flexShrink: 1, fontSize: 10, fontWeight: 'normal', color: '#5A5A5F', fontFamily: 'Pretendard-Bold' }}>{INCHEONIN_SOURCE}</RNText>
+            )}
           </View>
         </View>
         <Text style={{ color: C.yellow, fontWeight: '900', fontSize: 20 }}>›</Text>
