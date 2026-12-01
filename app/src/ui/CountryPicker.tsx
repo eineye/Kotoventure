@@ -5,7 +5,7 @@ import { COUNTRY_ROWS, type CountryRow } from '../data/countryNames';
 import { Text } from './Text';
 import { C, R } from './theme';
 
-const LANG_COL: Record<string, number> = { en: 1, ko: 2, ja: 3, zh: 4, es: 5 };
+const LANG_COL: Record<string, number> = { en: 1, ko: 2, ja: 3, zh: 4, es: 5, vi: 6, th: 7 };
 /** most common home countries of visitors to Korea – shown first */
 const POPULAR = ['CN', 'JP', 'US', 'TW', 'HK', 'VN', 'PH', 'TH', 'SG', 'MY', 'ID', 'AU', 'MN', 'RU', 'CA', 'GB', 'DE', 'FR', 'IN'];
 const OTHER = 'OT';
@@ -14,7 +14,7 @@ export const flagOf = (code: string) => (code === OTHER || code.length !== 2 ? '
 
 export function countryName(code: string | null | undefined, lang: string): string {
   if (!code) return '';
-  if (code === OTHER) return lang === 'ko' ? '기타' : lang === 'ja' ? 'その他' : lang === 'zh' ? '其他' : lang === 'es' ? 'Otro' : 'Other';
+  if (code === OTHER) return ({ ko: '기타', ja: 'その他', zh: '其他', es: 'Otro', vi: 'Khác', th: 'อื่น ๆ' } as Record<string, string>)[lang] ?? 'Other';
   const row = COUNTRY_ROWS.find((r) => r[0] === code);
   return row ? row[LANG_COL[lang] ?? 1] : code;
 }

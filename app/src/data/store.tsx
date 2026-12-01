@@ -26,8 +26,8 @@ export interface Profile {
   country: string;
   party: PartyType;
   avatar: string;
-  /** ja/zh/es are translated at runtime from English (shared/src/i18n) */
-  lang: 'en' | 'ko' | 'ja' | 'zh' | 'es';
+  /** ja/zh/es/vi/th are translated at runtime from English (shared/src/i18n) */
+  lang: 'en' | 'ko' | 'ja' | 'zh' | 'es' | 'vi' | 'th';
   /** month of the planned trip (1–12): seasonal knowledge cards and weather follow it */
   month?: number;
   /** guide = instant feedback; real = results revealed in a nightly summary */
