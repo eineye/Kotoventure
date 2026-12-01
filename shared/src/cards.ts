@@ -51,10 +51,19 @@ export const CARDS: KnowledgeCard[] = [
     tips: [{ en: 'Be on the platform a few minutes early: trains leave exactly on time.' }, { en: 'SRT is a second high-speed line leaving from Suseo (Gangnam).' }],
   },
   {
-    id: 'tr-bike', topic: 'transport', prop: 'bike',
-    title: { en: 'Bikes & e-scooters', ko: '자전거·전동킥보드' },
-    body: { en: 'Seoul public bikes (Ttareungyi) can be rented by app. Ride on bike lanes, not crowded sidewalks. Electric kick-scooters legally need a driving licence, a helmet and only ONE rider – fines apply.', ko: '따릉이 앱 대여. 전동킥보드는 면허·헬멧 필수, 1인 탑승.' },
-    tips: [{ en: 'Han River parks have long, flat bike paths – perfect at sunset.' }],
+    id: 'tr-bike', topic: 'transport', prop: 'bike', photo: { en: 'Korea public bike rental station', ko: '공공자전거 대여소' },
+    title: { en: 'Shared bikes & e-scooters', ko: '공유자전거·전동킥보드' },
+    body: {
+      en: 'Many Korean cities run public bikes, but each has its own name, app and rules – Seoul "Ttareungyi", Daejeon "Tashu", Sejong "Eoulling", Gwangju "Tarangkke", Changwon "Nubija". Other places (Busan, Jeju and many smaller towns) rely on app-based shared e-bikes or rental shops. Ride on bike lanes, not crowded sidewalks. Electric kick-scooters legally need a driving licence, a helmet and only ONE rider – fines apply.',
+      ko: '공공자전거는 지역마다 이름·앱·규칙이 달라요 – 서울 따릉이, 대전 타슈, 세종 어울링, 광주 타랑께, 창원 누비자. 부산·제주와 많은 소도시는 앱 공유 전기자전거나 대여점을 이용해요. 자전거 도로로 달리고, 전동킥보드는 면허·헬멧 필수, 1인 탑승.',
+    },
+    tips: [
+      { en: 'How systems differ: station-based bikes go back to a dock of the SAME system (another city\'s station won\'t take it); app e-bikes are dockless but must be parked inside the zone shown in the app.', ko: '방식 차이: 대여소형은 같은 시스템의 대여소에만 반납(다른 도시 대여소는 안 돼요), 앱 전기자전거는 앱에 표시된 구역 안에만 주차.' },
+      { en: 'Paying as a visitor: many city systems sell a day pass to non-members by card in their app or at the station kiosk; some apps still ask for a Korean phone number – check before you go, or use a rental shop.', ko: '여행자 결제: 많은 공공자전거가 비회원 일일권을 앱·대여소 단말기에서 카드로 팔아요. 일부 앱은 한국 휴대폰 인증이 필요하니 미리 확인하거나 대여점을 이용하세요.' },
+      { en: 'Watch the time limit: passes are usually 1–2 hours and extra minutes are charged, and app e-bikes charge per minute from unlock to lock.', ko: '시간 확인: 이용권은 보통 1~2시간, 초과 시 추가 요금. 앱 전기자전거는 잠금 해제부터 잠글 때까지 분 단위 요금.' },
+      { en: 'Example – Seoul Ttareungyi: in the Seoul Bike app buy a 1-hour (₩1,000), 2-hour (₩2,000) or 3-hour day pass, scan the QR on the bike, and return it at any Ttareungyi station – after your time it costs ₩200 per extra 5 minutes. The Climate Card can include Ttareungyi.', ko: '예시 – 서울 따릉이: 서울자전거 따릉이 앱에서 1시간(1,000원)·2시간(2,000원)·3시간 일일권을 사고 자전거 QR을 찍어 대여, 아무 따릉이 대여소에나 반납. 초과 시 5분당 200원. 기후동행카드에 따릉이를 포함할 수도 있어요.' },
+      { en: 'Han River parks have long, flat bike paths – perfect at sunset.' },
+    ],
   },
   {
     id: 'tr-drive', topic: 'transport', prop: 'idp',
