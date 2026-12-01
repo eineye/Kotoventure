@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, BackHandler, Platform, View } from 'react-native';
 import { confirmExit } from './src/ui/exit';
+import { ExitDialog } from './src/ui/ExitDialog';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { StoreProvider, useStore } from './src/data/store';
@@ -144,6 +145,7 @@ export default function App() {
           <View style={{ flex: 1, width: '100%', maxWidth: 520, alignSelf: 'center', backgroundColor: C.paper }}>
             <Router />
           </View>
+          <ExitDialog />
         </SafeAreaView>
       </StoreProvider>
     </SafeAreaProvider>

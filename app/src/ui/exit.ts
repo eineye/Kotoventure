@@ -1,11 +1,15 @@
-import { Alert, BackHandler } from 'react-native';
-import { translateText } from '@kotoventure/shared';
+/**
+ * Ask before leaving the app (Android back button on the first screen, or "Exit app" in the Me tab).
+ * The question is shown by <ExitDialog/> (mounted once in App.tsx) in the app's own rounded style.
+ */
+type Listener = (lang?: string) => void;
+let listener: Listener | null = null;
 
-/** Ask before leaving the app (Android back button on the first screen, or "Exit app" in the Me tab). */
+/** ExitDialog registers itself here */
+export function onExitRequest(l: Listener | null) {
+  listener = l;
+}
+
 export function confirmExit(lang?: string) {
-  const t = (en: string, ko: string) => (lang === 'ko' ? ko : lang && lang !== 'en' ? translateText(en, lang) : en);
-  Alert.alert(t('Exit app', '앱 종료'), t('Do you want to close the app?', '앱을 종료할까요?'), [
-    { text: t('No', '아니오'), style: 'cancel' },
-    { text: t('Yes', '예'), onPress: () => BackHandler.exitApp() },
-  ]);
+  listener?.(lang);
 }
