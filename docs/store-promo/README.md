@@ -1,6 +1,9 @@
 # Kotoventure – store promo images
 
-Six 1080×1920 (9:16) PNG images for the Google Play / App Store screenshot slots. Each one shows a real app screen with an English headline.
+Two sets of the same six images, each a real app screen with an English headline:
+
+- **Google Play**: `kotoventure-store-*.png` – 1080×1920 (9:16)
+- **App Store** (iPhone 6.7"/6.9" display, required size): `appstore/kotoventure-appstore-*.png` – 1290×2796
 
 | # | File | Headline | Subline |
 |---|------|----------|---------|
@@ -22,4 +25,4 @@ Feature list for the long description:
 - An offline travel kit: emergency numbers, show-to-staff phrases, etiquette and law.
 - 7 languages: English, Korean, Japanese, Chinese, Spanish, Vietnamese, Thai.
 
-Prices in the screens are example prices. App Store sizes (e.g. 1290×2796) can be made from the same layout.
+Prices in the screens are example prices.
