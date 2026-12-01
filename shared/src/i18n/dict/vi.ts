@@ -1655,6 +1655,7 @@ export const DICT: Record<string, string> = {
   "1rzb4e1": "Quán game mở # giờ – gọi mì đến tận chỗ ngồi.",
   "1rzjqrw": "Buổi dã ngoại bên sông kinh điển của Hàn Quốc!",
   "1rzvetq": "Set cuốn bulgogi",
+  "1rzwzfb": "Do Incheon-in cung cấp",
   "1s0kv04": "Mỗi thành phố ở Gyeonggi có hệ thống xe đạp riêng (Ansan gọi là \"Pedalro\"); ở đây bạn thuê xe đạp điện chia sẻ qua ứng dụng.",
   "1s0n6a3": "Ví – chọn một thẻ rồi chạm vào máy đọc",
   "1s0op6g": "Chọn địa điểm",

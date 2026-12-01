@@ -18,6 +18,18 @@ const BUNDLED: Record<string, ImageSourcePropType> = {
 export const photoSource = (p: TrekPhoto): ImageSourcePropType | null =>
   p.src.startsWith('asset:') ? BUNDLED[p.src.slice(6)] ?? null : { uri: p.src };
 
+const INCHEONIN_LOGO = require('../../assets/trek/incheonin-logo.png');
+
+/** Credit for the trek content: provided by the local news outlet Incheon-in (인천in). */
+function Credit({ ko }: { ko: boolean }) {
+  return (
+    <View testID="trek-credit" accessibilityLabel={ko ? '인천in 제공' : 'Provided by Incheon-in'} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFF', borderRadius: R.m, paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: C.line, alignSelf: 'flex-start' }}>
+      <Image source={INCHEONIN_LOGO} style={{ width: 67, height: 24 }} resizeMode="contain" accessibilityIgnoresInvertColors />
+      <Text style={{ fontSize: 13, fontWeight: '800', color: C.inkSoft }}>{ko ? '인천in 제공' : 'Provided by Incheon-in'}</Text>
+    </View>
+  );
+}
+
 const DIFF = { 1: ['쉬움', 'Easy'], 2: ['보통', 'Moderate'], 3: ['어려움', 'Hard'] } as const;
 const openMap = (which: 'naver' | 'kakao', q: string) =>
   Linking.openURL(which === 'naver' ? `https://map.naver.com/p/search/${encodeURIComponent(q)}` : `https://map.kakao.com/link/search/${encodeURIComponent(q)}`).catch(() => {});
@@ -36,6 +48,7 @@ export function TrekList({ onBack, onOpen }: { onBack: () => void; onOpen: (id: 
         </Pressable>
         <H size={24}>🥾 {ko ? '숨은 명소 트레킹' : 'Hidden-gem treks'}</H>
         <P dim>{ko ? '잘 알려지지 않은 곳을 오직 걸어서만 둘러보는 코스예요.' : 'Lesser-known places, explored on foot only.'}</P>
+        <Credit ko={ko} />
         {treks.map((t) => {
           const cover = t.photos[0] ? photoSource(t.photos[0]) : null;
           return (
