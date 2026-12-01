@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Image, Linking, Modal, Pressable, ScrollView, View, useWindowDimensions, type ImageSourcePropType } from 'react-native';
+import { Image, Linking, Modal, Pressable, ScrollView, Text as RNText, View, useWindowDimensions, type ImageSourcePropType } from 'react-native';
 import { AREAS, TREK_POINT_ICON, fmtTrekTime, tr, type Trek, type TrekPhoto } from '@kotoventure/shared';
 import { Text } from '../ui/Text';
 import { useStore } from '../data/store';
@@ -19,13 +19,25 @@ export const photoSource = (p: TrekPhoto): ImageSourcePropType | null =>
   p.src.startsWith('asset:') ? BUNDLED[p.src.slice(6)] ?? null : { uri: p.src };
 
 const INCHEONIN_LOGO = require('../../assets/trek/incheonin-logo.png');
+export const INCHEONIN_URL = 'http://www.incheonin.com';
+export const INCHEONIN_SOURCE = `Source: Incheonin – Paving the Way for Citizen Journalism (${INCHEONIN_URL})`;
 
 /** Credit for the trek content: provided by the local news outlet Incheon-in (인천in). */
 function Credit({ ko }: { ko: boolean }) {
   return (
-    <View testID="trek-credit" accessibilityLabel={ko ? '인천in 제공' : 'Provided by Incheon-in'} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFF', borderRadius: R.m, paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: C.line, alignSelf: 'flex-start' }}>
+    <View testID="trek-credit" accessibilityLabel={ko ? '인천in 제공' : INCHEONIN_SOURCE} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFF', borderRadius: R.m, paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: C.line, alignSelf: ko ? 'flex-start' : 'stretch' }}>
       <Image source={INCHEONIN_LOGO} style={{ width: 67, height: 24 }} resizeMode="contain" accessibilityIgnoresInvertColors />
-      <Text style={{ fontSize: 13, fontWeight: '800', color: C.inkSoft }}>{ko ? '인천in 제공' : 'Provided by Incheon-in'}</Text>
+      {ko ? (
+        <Text style={{ fontSize: 13, fontWeight: '800', color: C.inkSoft }}>인천in 제공</Text>
+      ) : (
+        // the outlet's own English credit line – kept in English for every language
+        <RNText style={{ flex: 1, fontSize: 12, fontWeight: 'normal', color: C.inkSoft, fontFamily: 'Pretendard-Bold', lineHeight: 17 }}>
+          Source: Incheonin – Paving the Way for Citizen Journalism{' '}
+          <RNText testID="trek-credit-link" accessibilityRole="link" onPress={() => Linking.openURL(INCHEONIN_URL).catch(() => {})} style={{ color: C.blue, textDecorationLine: 'underline' }}>
+            ({INCHEONIN_URL})
+          </RNText>
+        </RNText>
+      )}
     </View>
   );
 }
