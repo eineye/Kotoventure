@@ -15,6 +15,7 @@ import { ask, event, learn, M, no, ok, P, say, simulate, talk } from '../dsl';
 import { routesFor, withEntryRoute } from './routes';
 import { arrivalPlan } from '../arrival';
 import { stationOf } from '../subway';
+import { BIKES, BIKE_OK } from '../bikes';
 
 export type Kind =
   | 'palace' | 'temple' | 'market' | 'mountain' | 'beach' | 'museum' | 'street' | 'village'
@@ -127,7 +128,7 @@ const hash = (s: string) => {
   return h >>> 0;
 };
 const pick = <T,>(arr: T[], seed: string) => arr[hash(seed) % arr.length];
-type Q = () => Step;
+type Q = (area?: Area) => Step;
 
 /* ───────────── question banks by place kind ───────────── */
 const BANK: Record<Kind, Q[]> = {
@@ -258,8 +259,8 @@ const BANK: Record<Kind, Q[]> = {
       ok('Use the lawn areas, keep it tidy and take trash to the sorting bins', 'Lovely – Korean parks are clean thanks to everyone.', { manner: 5 }, 'trash-bins'),
       no('Cook with a camping stove on the grass', 'Open fires are banned in most parks – delivery food is the Korean way!', { manner: -6, money: -50000 }),
     ], 'et-trash'),
-    () => ask('transport', 'You rent a public bike to ride around.', [
-      ok('Use the bike paths, ride on the right and wear a helmet', 'Safe and fun.', { energy: 4 }, 'bike'),
+    (area) => ask('transport', area ? BIKES[area].q : 'You rent a public bike to ride around.', [
+      ok(BIKE_OK, area ? BIKES[area].ok : 'Safe and fun.', { energy: 4 }, 'bike'),
       no('Ride fast on the sidewalk through crowds', 'Dangerous – use the bike paths.', { manner: -6 }),
     ], 'tr-bike'),
   ],
@@ -313,7 +314,7 @@ const BANK: Record<Kind, Q[]> = {
   ],
 };
 /** revision of the generated content (season-aware steps, guidebook cards for SIM/bus/subway/toilets/ordering) */
-const GEN_REV = 8;
+const GEN_REV = 9;
 
 const KIND_BG: Record<Kind, string> = {
   palace: 'palace', temple: 'temple', market: 'market', mountain: 'mountain', beach: 'beach', museum: 'museum', street: 'street', village: 'village',
@@ -525,10 +526,10 @@ export function buildMission(def: MissionDef, sortOrder: number): Course {
     if (s.ticket) steps.push(simulate('ticket', 'money', `${s.en} tickets`, `Buy tickets for your party at the ${s.en} ticket office${s.ticket.hanbok ? ' (you are all wearing hanbok today!)' : ''}, then scan in at the gate.`, { site: registerTicket(def, s), ...(s.ticket.hanbok ? { hanbok: true } : {}) }));
     if (i === 0) steps.push(learn('et-toilet'));
     const bank = BANK[s.kind];
-    steps.push(pick(bank, `${def.id}|${s.key}`)());
+    steps.push(pick(bank, `${def.id}|${s.key}`)(def.area));
     if (def.cat === 'culture' || def.cat === 'sightseeing') {
       const second = bank[(hash(`${def.id}|${s.key}`) + 1) % bank.length];
-      if (bank.length > 1 && i % 2 === 1) steps.push(second());
+      if (bank.length > 1 && i % 2 === 1) steps.push(second(def.area));
     }
     if (s.kiosk) steps.push(simulate('kiosk', 'money', `Café kiosk at ${s.en}`, 'Coffee break! The café only has a Korean kiosk – order an iced americano and a croffle to take away.', { menu: 'cafe', order: [{ id: 'americano', qty: 1, temp: 'ice', size: 'R' }, { id: 'croffle', qty: 1 }], dineIn: false, english: false }));
     if (def.extra === 'crosswalk' && i === 0) steps.push(simulate('crosswalk', 'transport', 'Crossing the streets', 'Read the pedestrian lights and countdowns on the way – cross or wait?', {}, 'tr-walk'));

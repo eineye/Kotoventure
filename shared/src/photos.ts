@@ -30,7 +30,7 @@ export const CARD_PHOTO: Record<string, [ko: string, en: string]> = {
   'tr-bus': ['서울 시내버스 하차 단말기', 'Seoul city bus card reader'],
   'tr-taxi': ['서울 택시', 'Seoul taxi'],
   'tr-ktx': ['KTX 열차 서울역', 'KTX train Seoul Station'],
-  'tr-bike': ['따릉이 서울 공공자전거', 'Ttareungyi Seoul public bike'],
+  'tr-bike': ['공공자전거 대여소', 'Korea public bike rental station'],
   'tr-drive': ['국제운전면허증', 'International Driving Permit'],
   'tr-ferry': ['연안여객터미널 여객선', 'Korea passenger ferry terminal'],
   'tr-walk': ['횡단보도 보행신호 잔여시간', 'Korea crosswalk countdown signal'],
