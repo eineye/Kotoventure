@@ -56,6 +56,10 @@ export interface Repo {
   deleteSpot(id: string): Promise<void>;
   saveTrek(t: Trek): Promise<void>;
   deleteTrek(id: string): Promise<void>;
+  /** Store a (resized) photo and return what goes in `src`: a Storage URL (Supabase) or the data URL itself (demo). */
+  uploadPhoto(dataUrl: string, folder: 'spots' | 'treks', ownerId: string): Promise<string>;
+  /** Delete photos this app stored (other srcs are ignored). Best effort. */
+  removePhotos(srcs: string[]): Promise<void>;
   listMembers(): Promise<Member[]>;
   updateMember(id: string, patch: { role: string; is_banned: boolean; memo: string | null }): Promise<void>;
   deleteMember(id: string): Promise<void>;
@@ -68,6 +72,13 @@ export interface Repo {
 }
 
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
+
+export const PHOTO_BUCKET = 'photos';
+/** path inside the photos bucket for a URL this app stored there, else null */
+export const storagePath = (src: string): string | null => {
+  const m = src.match(new RegExp(`/storage/v1/object/public/${PHOTO_BUCKET}/(.+)$`));
+  return m ? decodeURIComponent(m[1].split('?')[0]) : null;
+};
 
 /* ───────────────────────────── Supabase ───────────────────────────── */
 class SupabaseRepo implements Repo {
@@ -205,6 +216,18 @@ class SupabaseRepo implements Repo {
   }
   async deleteTrek(id: string) {
     this.ok(await this.db.from('treks').delete().eq('id', id));
+  }
+  async uploadPhoto(dataUrl: string, folder: 'spots' | 'treks', ownerId: string) {
+    const blob = await (await fetch(dataUrl)).blob();
+    const ext = blob.type === 'image/png' ? 'png' : blob.type === 'image/webp' ? 'webp' : 'jpg';
+    const path = `${folder}/${ownerId || 'new'}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    const r = await this.db.storage.from(PHOTO_BUCKET).upload(path, blob, { contentType: blob.type, cacheControl: '31536000', upsert: false });
+    if (r.error) throw new Error(/bucket not found/i.test(r.error.message) ? '사진 저장소(photos 버킷)가 없어요. supabase/migrations/20261201000000_photo_storage.sql 을 먼저 실행해 주세요.' : `사진 업로드 실패: ${r.error.message}`);
+    return this.db.storage.from(PHOTO_BUCKET).getPublicUrl(path).data.publicUrl;
+  }
+  async removePhotos(srcs: string[]) {
+    const paths = srcs.map(storagePath).filter((x): x is string => !!x);
+    if (paths.length) await this.db.storage.from(PHOTO_BUCKET).remove(paths);
   }
   async listMembers(): Promise<Member[]> {
     const [profiles, ents, prog] = await Promise.all([
@@ -372,6 +395,11 @@ class DemoRepo implements Repo {
   async deleteTrek(id: string) {
     this.mutate((b) => (b.treks = (b.treks ?? []).filter((x) => x.id !== id)));
   }
+  async uploadPhoto(dataUrl: string) {
+    return dataUrl;
+  }
+  async removePhotos() {}
+
   async listMembers() {
     return this.members();
   }

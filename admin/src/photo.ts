@@ -1,12 +1,34 @@
+import { repo } from './repo';
 /** Photo upload helpers shared by the trek and place editors. */
 /** upload limits: original file and the stored (resized) photo */
 export const MAX_UPLOAD_MB = 15;
-export const MAX_STORED_KB = 250;
-export const MAX_SIDE = 1280;
+export const MAX_STORED_KB = 400;
+export const MAX_SIDE = 1600;
 
-/** Show a stored photo in the admin: bundled photos live in /trek/, uploads are data: URLs. */
+/** Show a stored photo in the admin: bundled photos live in /trek/, uploads are Storage URLs (older ones data: URLs). */
 export const photoUrl = (src: string) => (src.startsWith('asset:') ? `${import.meta.env.BASE_URL}trek/${src.slice(6)}.webp` : src);
 export const kb = (dataUrl: string) => Math.round((dataUrl.length * 3) / 4 / 1024);
+/** short note under a photo in the editor */
+export const photoNote = (src: string) => (src.startsWith('asset:') ? '앱 내장 사진' : src.startsWith('data:') ? `${kb(src)}KB · DB 안에 저장됨 (옮기기 필요)` : '☁️ 사진 저장소');
+
+/** srcs that were in `before` but are gone in `after` (to delete from Storage) */
+export const dropped = (before: { src: string }[] | undefined, after: { src: string }[] | undefined) => {
+  const keep = new Set((after ?? []).map((p) => p.src));
+  return (before ?? []).map((p) => p.src).filter((s) => !keep.has(s));
+};
+
+/** Upload every photo still stored as a data: URL; returns the new list and how many moved. */
+export async function moveToStorage<P extends { src: string }>(photos: P[] | undefined, folder: 'spots' | 'treks', ownerId: string): Promise<{ photos: P[]; moved: number }> {
+  let moved = 0;
+  const out: P[] = [];
+  for (const p of photos ?? []) {
+    if (p.src.startsWith('data:')) {
+      out.push({ ...p, src: await repo.uploadPhoto(p.src, folder, ownerId) });
+      moved++;
+    } else out.push(p);
+  }
+  return { photos: out, moved };
+}
 
 /** Resize in the browser and re-encode as JPEG until it fits MAX_STORED_KB. */
 export async function compress(file: File): Promise<string> {
