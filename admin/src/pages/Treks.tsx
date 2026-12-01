@@ -3,7 +3,7 @@ import { AREAS, TREK_MAX_PHOTOS, TREK_POINT_ICON, fmtTrekTime, tr, type Area, ty
 import { useContent } from '../App';
 import { repo } from '../repo';
 import { Field, LText, Modal, Num, Select, slug } from '../ui';
-import { MAX_SIDE, MAX_STORED_KB, MAX_UPLOAD_MB, compress, kb, photoUrl } from '../photo';
+import { MAX_SIDE, MAX_STORED_KB, MAX_UPLOAD_MB, compress, dropped, moveToStorage, photoNote, photoUrl } from '../photo';
 
 const STATUS: [TrekStatus, string][] = [
   ['draft', '📝 검토 중'],
@@ -33,6 +33,17 @@ export function Treks() {
   const { content, act } = useContent();
   const [edit, setEdit] = useState<{ t: Trek; isNew: boolean } | null>(null);
   const treks = [...(content.treks ?? [])].sort((a, b) => a.sortOrder - b.sortOrder);
+  const inDb = treks.filter((t) => t.photos.some((p) => p.src.startsWith('data:')));
+  const moveAll = () =>
+    act('사진 저장소로 옮기기', async () => {
+      let n = 0;
+      for (const t of inDb) {
+        const r = await moveToStorage(t.photos, 'treks', t.id);
+        await repo.saveTrek({ ...t, photos: r.photos });
+        n += r.moved;
+      }
+      alert(`사진 ${n}장을 사진 저장소로 옮겼어요.`);
+    });
   return (
     <div>
       <div className="page-head">
@@ -40,6 +51,14 @@ export function Treks() {
         <button onClick={() => setEdit({ isNew: true, t: blank(treks.length) })}>+ 새 코스</button>
       </div>
       <p className="dim">앱의 미션 화면 → 🥾 숨은 명소 트레킹에 나오는 코스입니다. 안내문, 주소·코스 이름, 지점(코스 약도), 거리·시간, 식사, 사진 {TREK_MAX_PHOTOS}장까지 편집할 수 있어요.</p>
+      {inDb.length > 0 && repo.mode === 'supabase' && (
+        <p className="tag warn">
+          📦 {inDb.length}개 코스의 사진이 아직 DB 안에 들어 있어요.{' '}
+          <button className="small" onClick={moveAll}>
+            사진 저장소로 옮기기
+          </button>
+        </p>
+      )}
       <table>
         <thead>
           <tr>
@@ -72,7 +91,7 @@ export function Treks() {
                 <button className="small" onClick={() => setEdit({ t: structuredClone(t), isNew: false })}>
                   편집
                 </button>{' '}
-                <button className="small danger" onClick={() => confirm('이 코스를 삭제할까요? (잠시 내리려면 “일시중지”를 쓰세요)') && act('코스 삭제', () => repo.deleteTrek(t.id))}>
+                <button className="small danger" onClick={() => confirm('이 코스를 삭제할까요? (잠시 내리려면 “일시중지”를 쓰세요)') && act('코스 삭제', async () => { await repo.deleteTrek(t.id); await repo.removePhotos(t.photos.map((p) => p.src)); })}>
                   삭제
                 </button>
               </td>
@@ -89,6 +108,12 @@ function TrekModal({ init, isNew, onClose }: { init: Trek; isNew: boolean; onClo
   const { act } = useContent();
   const [t, setT] = useState(init);
   const [busy, setBusy] = useState(false);
+  const [uploaded, setUploaded] = useState<string[]>([]);
+  /** close without saving: delete photos uploaded in this edit */
+  const cancel = () => {
+    void repo.removePhotos(dropped(uploaded.map((src) => ({ src })), init.photos));
+    onClose();
+  };
   const set = (p: Partial<Trek>) => setT((x) => ({ ...x, ...p }));
   const setPoint = (i: number, p: Partial<TrekPoint>) => set({ points: t.points.map((x, k) => (k === i ? { ...x, ...p } : x)) });
   const move = <T,>(arr: T[], i: number, d: number) => {
@@ -103,7 +128,8 @@ function TrekModal({ init, isNew, onClose }: { init: Trek; isNew: boolean; onClo
     if (!file) return;
     setBusy(true);
     try {
-      const src = await compress(file);
+      const src = await repo.uploadPhoto(await compress(file), 'treks', t.id);
+      setUploaded((u) => [...u, src]);
       const photos = [...t.photos];
       photos[i] = { ...(photos[i] ?? {}), src };
       set({ photos: photos.filter(Boolean) });
@@ -118,11 +144,14 @@ function TrekModal({ init, isNew, onClose }: { init: Trek; isNew: boolean; onClo
     if (!t.id || !t.title.en || !t.title.ko) return alert('ID와 제목(영어·한국어)은 필수입니다.');
     if (!t.addressKo || !t.startSearch) return alert('주소와 출발지 지도 검색어는 필수입니다.');
     if (t.points.length < 2 || t.points.some((p) => !p.name.ko)) return alert('지점은 2곳 이상, 각 지점의 한국어 이름이 필요합니다.');
-    if ((await act('코스 저장', () => repo.saveTrek(t)))) onClose();
+    if (await act('코스 저장', () => repo.saveTrek(t))) {
+      void repo.removePhotos([...dropped(init.photos, t.photos), ...dropped(uploaded.map((src) => ({ src })), t.photos)]);
+      onClose();
+    }
   };
 
   return (
-    <Modal title={isNew ? '새 트레킹 코스' : '트레킹 코스 편집'} onClose={onClose} wide>
+    <Modal title={isNew ? '새 트레킹 코스' : '트레킹 코스 편집'} onClose={cancel} wide>
       <div className="grid2">
         <Field label="ID (영문)">
           <input value={t.id} disabled={!isNew} onChange={(e) => set({ id: slug(e.target.value) })} placeholder="taean-solhyang-2" />
@@ -269,7 +298,7 @@ function TrekModal({ init, isNew, onClose }: { init: Trek; isNew: boolean; onClo
               </label>
               {p && (
                 <>
-                  <span className="dim" style={{ fontSize: 11 }}>{p.src.startsWith('asset:') ? '앱 내장 사진' : `${kb(p.src)}KB`}</span>
+                  <span className="dim" style={{ fontSize: 11 }}>{photoNote(p.src)}</span>
                   <input placeholder="설명 (한국어)" value={p.caption?.ko ?? ''} onChange={(e) => set({ photos: t.photos.map((x, k) => (k === i ? { ...x, caption: { en: x.caption?.en ?? '', ko: e.target.value } } : x)) })} />
                   <input placeholder="Caption (English)" value={p.caption?.en ?? ''} onChange={(e) => set({ photos: t.photos.map((x, k) => (k === i ? { ...x, caption: { ...(x.caption ?? {}), en: e.target.value } } : x)) })} />
                   <div className="row">

@@ -3,7 +3,7 @@ import { AREAS, SPOT_CHECKS, SPOT_FEATURES, SPOT_KINDS, SPOT_MAX_PHOTOS, SPOT_MI
 import { useContent } from '../App';
 import { repo } from '../repo';
 import { Check, Field, LText, Modal, Num, Select, slug } from '../ui';
-import { MAX_SIDE, MAX_STORED_KB, MAX_UPLOAD_MB, compress, kb, photoUrl } from '../photo';
+import { MAX_SIDE, MAX_STORED_KB, MAX_UPLOAD_MB, compress, dropped, moveToStorage, photoNote, photoUrl } from '../photo';
 
 const STATUS: [SpotStatus, string][] = [
   ['draft', '📝 검토 중'],
@@ -27,6 +27,17 @@ export function Spots() {
   const spots = content.spots ?? [];
   const list = spots.filter((s) => (!fStatus || s.status === fStatus) && (!fArea || s.area === fArea)).sort((a, b) => a.sortOrder - b.sortOrder);
   const recheck = spots.filter((s) => s.status === 'published' && spotNeedsRecheck(s)).length;
+  const inDb = spots.filter((s) => s.photos?.some((p) => p.src.startsWith('data:')));
+  const moveAll = () =>
+    act('사진 저장소로 옮기기', async () => {
+      let n = 0;
+      for (const s of inDb) {
+        const r = await moveToStorage(s.photos, 'spots', s.id);
+        await repo.saveSpot({ ...s, photos: r.photos });
+        n += r.moved;
+      }
+      alert(`사진 ${n}장을 사진 저장소로 옮겼어요.`);
+    });
 
   return (
     <div>
@@ -38,6 +49,14 @@ export function Spots() {
         숨은 맛집·카페·쇼핑·명소를 등록하면 앱의 코스 화면, 미션 장면, 여행 키트에 <b>🐦 Kachi 추천</b>으로 나옵니다. 연결 미션을 비워 두면 같은 지역의 모든 미션에 나옵니다.
         유료 제휴 장소는 <b>제휴</b>에 체크하세요 – 앱에 항상 “제휴” 표시가 붙습니다.
       </p>
+      {inDb.length > 0 && repo.mode === 'supabase' && (
+        <p className="tag warn">
+          📦 {inDb.length}곳의 사진이 아직 DB 안에 들어 있어요.{' '}
+          <button className="small" onClick={moveAll}>
+            사진 저장소로 옮기기
+          </button>
+        </p>
+      )}
       {recheck > 0 && <p className="tag warn">⚠️ 게시 중 {recheck}곳이 {SPOT_RECHECK_DAYS}일 넘게 재확인되지 않았어요</p>}
       <div style={{ display: 'flex', gap: 10, margin: '10px 0' }}>
         <Select value={fStatus} onChange={setFStatus} options={[['', '모든 상태'], ...STATUS]} />
@@ -87,7 +106,10 @@ export function Spots() {
                   <button className="small" onClick={() => setEdit({ s: structuredClone(s), isNew: false })}>
                     편집
                   </button>{' '}
-                  <button className="small danger" onClick={() => confirm('삭제할까요? (잠시 내리려면 “일시중지”를 쓰세요)') && act('장소 삭제', () => repo.deleteSpot(s.id))}>
+                  <button className="small danger" onClick={() => confirm('삭제할까요? (잠시 내리려면 “일시중지”를 쓰세요)') && act('장소 삭제', async () => {
+                        await repo.deleteSpot(s.id);
+                        await repo.removePhotos((s.photos ?? []).map((p) => p.src));
+                      })}>
                     삭제
                   </button>
                 </td>
@@ -109,7 +131,13 @@ function SpotModal({ init, isNew, onClose }: { init: Spot; isNew: boolean; onClo
   const courses = useMemo(() => content.courses.filter((c) => !c.id.startsWith('my-') && (!c.area || c.area === s.area)), [content.courses, s.area]);
   const missingChecks = SPOT_CHECKS.filter((c) => !s.checks.includes(c.id));
   const [busy, setBusy] = useState(false);
+  const [uploaded, setUploaded] = useState<string[]>([]);
   const photos = s.photos ?? [];
+  /** close without saving: delete photos uploaded in this edit */
+  const cancel = () => {
+    void repo.removePhotos(dropped(uploaded.map((src) => ({ src })), init.photos));
+    onClose();
+  };
   const setPhotos = (p: NonNullable<Spot['photos']>) => set({ photos: p });
   const move = (i: number, d: number) => {
     const j = i + d;
@@ -122,7 +150,8 @@ function SpotModal({ init, isNew, onClose }: { init: Spot; isNew: boolean; onClo
     if (!file) return;
     setBusy(true);
     try {
-      const src = await compress(file);
+      const src = await repo.uploadPhoto(await compress(file), 'spots', s.id);
+      setUploaded((u) => [...u, src]);
       const c = [...photos];
       c[i] = { ...(c[i] ?? {}), src };
       setPhotos(c.filter(Boolean));
@@ -136,10 +165,14 @@ function SpotModal({ init, isNew, onClose }: { init: Spot; isNew: boolean; onClo
     if (!s.id || !s.name.en || !s.addressKo) return alert('ID, 영어 이름, 지도 검색어(한글)는 필수입니다.');
     if (s.status === 'published' && photos.length < SPOT_MIN_PHOTOS && !confirm(`사진이 ${photos.length}장이에요. 게시하려면 ${SPOT_MIN_PHOTOS}장 이상을 권장해요. 그래도 저장할까요?`)) return;
     if (s.status === 'published' && missingChecks.length && !confirm(`검증 항목 ${missingChecks.length}개가 체크되지 않았어요. 그래도 게시할까요?`)) return;
-    if ((await act('장소 저장', () => repo.saveSpot(s)))) onClose();
+    if (await act('장소 저장', () => repo.saveSpot(s))) {
+      // photos removed or replaced in this edit (and uploads that were dropped again)
+      void repo.removePhotos([...dropped(init.photos, s.photos), ...dropped(uploaded.map((src) => ({ src })), s.photos)]);
+      onClose();
+    }
   };
   return (
-    <Modal title={isNew ? '새 추천 장소' : '추천 장소 편집'} onClose={onClose} wide>
+    <Modal title={isNew ? '새 추천 장소' : '추천 장소 편집'} onClose={cancel} wide>
       <div className="grid2">
         <Field label="ID (영문)">
           <input value={s.id} disabled={!isNew} onChange={(e) => set({ id: slug(e.target.value) })} placeholder="mangwon-tteok-cafe" />
@@ -233,7 +266,7 @@ function SpotModal({ init, isNew, onClose }: { init: Spot; isNew: boolean; onClo
                 </label>
                 {p && (
                   <>
-                    <span className="dim" style={{ fontSize: 11 }}>{kb(p.src)}KB</span>
+                    <span className="dim" style={{ fontSize: 11 }}>{photoNote(p.src)}</span>
                     <input placeholder="설명 (한국어)" value={p.caption?.ko ?? ''} onChange={(e) => setPhotos(photos.map((x, k) => (k === i ? { ...x, caption: { en: x.caption?.en ?? '', ko: e.target.value } } : x)))} />
                     <input placeholder="Caption (English)" value={p.caption?.en ?? ''} onChange={(e) => setPhotos(photos.map((x, k) => (k === i ? { ...x, caption: { ...(x.caption ?? {}), en: e.target.value } } : x)))} />
                     <div className="row">
