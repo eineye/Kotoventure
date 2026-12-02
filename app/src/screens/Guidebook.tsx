@@ -44,7 +44,7 @@ export function Guidebook() {
           ))}
         </ScrollView>
         {/* collected / not yet – legend and filter */}
-        <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 12, marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
           {(
             [
               ['all', lang === 'ko' ? '전체' : 'All', total, C.ink, '#FFF'],
@@ -67,7 +67,7 @@ export function Guidebook() {
               </Pressable>
             );
           })}
-        </View>
+        </ScrollView>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 14 }}>
           {cards.map((c, i) => {
             const has = collectedCards.has(c.id);
