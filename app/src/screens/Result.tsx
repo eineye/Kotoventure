@@ -9,12 +9,15 @@ import { t } from '../i18n';
 import { Btn, H, P, Panel, TopicChip, won } from '../ui/kit';
 import { CardPopup } from '../ui/CardPopup';
 import { C, R } from '../ui/theme';
+import { PinSheet } from '../ui/PinSheet';
+import { accountsEnabled } from '../data/account';
 import { ChecklistPanel, buildChecklist, reviewItems } from '../ui/Checklist';
 
 /** Shown when a course is finished: score, grade, what was learned per topic, phrases, checklist. */
 export function Result({ id, onHome, onReplay, onBack }: { id: string; onHome: () => void; onReplay: () => void; /** opened again later from the mission page / travel kit */ onBack?: () => void }) {
   const { content, profile, progress } = useStore();
   const [openCard, setOpenCard] = useState<number | null>(null);
+  const [pinOpen, setPinOpen] = useState(false);
   const lang = profile?.lang ?? 'en';
   const L = t(lang);
   const course = content.courses.find((c) => c.id === id)!;
@@ -202,6 +205,18 @@ export function Result({ id, onHome, onReplay, onBack }: { id: string; onHome: (
 
       <Btn label={L.replay} kind="ghost" onPress={onReplay} />
       {onBack ? <Btn testID="result-back" label={`← ${L.back}`} onPress={onBack} /> : <Btn label={L.backHome} onPress={onHome} />}
+      {accountsEnabled && !onBack && profile && !profile.hasPin && !profile.id.startsWith('local-') && (
+        <Pressable testID="result-pin" onPress={() => setPinOpen(true)} accessibilityRole="button" style={{ backgroundColor: '#EAF0FF', borderRadius: R.l, padding: 14, gap: 4, borderWidth: 2, borderColor: C.blue }}>
+          <Text style={{ fontSize: 16, fontWeight: '900', color: C.ink }}>🔐 {ko ? '내 기록 지키기' : 'Keep your progress safe'}</Text>
+          <Text style={{ fontSize: 13, color: C.inkSoft, lineHeight: 19 }}>
+            {ko
+              ? '숫자 4자리 PIN을 정해 두면 휴대폰을 바꾸거나 앱을 다시 설치해도 닉네임 + PIN으로 이 기록을 그대로 이어갈 수 있어요.'
+              : 'Set a 4-digit PIN and you can keep this progress with your nickname + PIN, even on a new phone or after reinstalling.'}
+          </Text>
+          <Text style={{ fontSize: 14, fontWeight: '900', color: C.blue, marginTop: 4 }}>{ko ? 'PIN 정하기 →' : 'Set a PIN →'}</Text>
+        </Pressable>
+      )}
+      <PinSheet visible={pinOpen} onClose={() => setPinOpen(false)} lang={lang} />
     </ScrollView>
   );
 }
