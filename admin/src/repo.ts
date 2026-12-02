@@ -34,6 +34,10 @@ export interface Member {
   has_pin?: boolean;
   /** random id of the install – accounts with the same one were made on the same phone */
   device_id?: string | null;
+  /** wrong PIN tries in a row, lock end, last PIN change (members with a PIN) */
+  pin_failed?: number;
+  pin_locked_until?: string | null;
+  pin_updated_at?: string | null;
   entitlements: { product_id: string; source: string }[];
   progress: MemberProgress[];
 }
@@ -67,6 +71,12 @@ export interface Repo {
   listMembers(): Promise<Member[]>;
   updateMember(id: string, patch: { role: string; is_banned: boolean; memo: string | null }): Promise<void>;
   deleteMember(id: string): Promise<void>;
+  /** set a new 4-digit PIN for a member (only its bcrypt hash is stored) */
+  setMemberPin(id: string, pin: string): Promise<void>;
+  /** clear wrong tries and the 15-minute lock */
+  unlockMemberPin(id: string): Promise<void>;
+  /** remove the PIN (nickname no longer protected, cannot be restored) */
+  clearMemberPin(id: string): Promise<void>;
   grant(userId: string, productId: string): Promise<void>;
   revoke(userId: string, productId: string): Promise<void>;
   resetProgress(userId: string, courseId: string): Promise<void>;
@@ -234,15 +244,21 @@ class SupabaseRepo implements Repo {
     if (paths.length) await this.db.storage.from(PHOTO_BUCKET).remove(paths);
   }
   async listMembers(): Promise<Member[]> {
-    const [profiles, ents, prog] = await Promise.all([
+    const [profiles, ents, prog, pins] = await Promise.all([
       this.db.from('profiles').select('*').order('created_at', { ascending: false }).limit(1000),
       this.db.from('entitlements').select('user_id, product_id, source'),
       this.db.from('progress').select('user_id, course_id, scene_index, best_score, plays, completed_at'),
+      this.db.rpc('admin_pin_status'),
     ]);
     const e = this.ok<any[]>(ents);
     const p = this.ok<any[]>(prog);
+    // PIN state needs supabase/migrations/20261203000000_admin_pin.sql (empty until it is run)
+    const pin = new Map<string, any>(((pins.error ? [] : pins.data) as any[] ?? []).map((x) => [x.user_id, x]));
     return this.ok<any[]>(profiles).map((m) => ({
       ...m,
+      pin_failed: pin.get(m.id)?.failed ?? 0,
+      pin_locked_until: pin.get(m.id)?.locked_until ?? null,
+      pin_updated_at: pin.get(m.id)?.updated_at ?? null,
       entitlements: e.filter((x) => x.user_id === m.id),
       progress: p.filter((x) => x.user_id === m.id),
     }));
@@ -252,6 +268,25 @@ class SupabaseRepo implements Repo {
   }
   async deleteMember(id: string) {
     this.ok(await this.db.from('profiles').delete().eq('id', id));
+  }
+
+  private pinOk(r: { error: { message: string } | null }) {
+    if (!r.error) return;
+    const m = r.error.message;
+    if (/admin_set_pin|admin_unlock_pin|admin_clear_pin|function .* does not exist|Could not find the function/i.test(m)) throw new Error('PIN 관리 기능이 아직 서버에 없어요. supabase/migrations/20261203000000_admin_pin.sql 을 먼저 실행해 주세요.');
+    if (m.includes('nickname_taken')) throw new Error('같은 닉네임을 다른 회원이 PIN으로 사용 중이에요. 먼저 닉네임을 바꿔 주세요.');
+    if (m.includes('bad_pin')) throw new Error('PIN은 숫자 4자리예요.');
+    if (m.includes('no_nickname')) throw new Error('닉네임이 없는 회원이에요.');
+    throw new Error(m);
+  }
+  async setMemberPin(id: string, pin: string) {
+    this.pinOk(await this.db.rpc('admin_set_pin', { p_id: id, p_pin: pin }));
+  }
+  async unlockMemberPin(id: string) {
+    this.pinOk(await this.db.rpc('admin_unlock_pin', { p_id: id }));
+  }
+  async clearMemberPin(id: string) {
+    this.pinOk(await this.db.rpc('admin_clear_pin', { p_id: id }));
   }
   async grant(userId: string, productId: string) {
     this.ok(await this.db.from('entitlements').upsert({ user_id: userId, product_id: productId, source: 'admin' }, { onConflict: 'user_id,product_id' }));
@@ -290,8 +325,8 @@ const demoMembers = (): Member[] => {
   });
   return [
     mk(1, 'Admin', 'KR', 'solo', { role: 'admin', memo: 'demo admin' }),
-    mk(2, 'Aussie Kim', 'AU', 'couple', { progress: [{ course_id: 'seoul-classic', scene_index: 12, best_score: 812, plays: 2, completed_at: new Date(now - 86400000).toISOString() }] }),
-    mk(3, 'Yuki', 'JP', 'friends', { progress: [{ course_id: 'busan-food', scene_index: 4, best_score: null, plays: 1, completed_at: null }] }),
+    mk(2, 'Aussie Kim', 'AU', 'couple', { has_pin: true, device_id: 'd-demo0001', pin_updated_at: new Date(now - 86400000).toISOString(), progress: [{ course_id: 'seoul-classic', scene_index: 12, best_score: 812, plays: 2, completed_at: new Date(now - 86400000).toISOString() }] }),
+    mk(3, 'Yuki', 'JP', 'friends', { has_pin: true, device_id: 'd-demo0001', pin_failed: 5, pin_locked_until: new Date(now + 600000).toISOString(), pin_updated_at: new Date(now - 86400000 * 2).toISOString(), progress: [{ course_id: 'busan-food', scene_index: 4, best_score: null, plays: 1, completed_at: null }] }),
     mk(4, 'Carlos', 'BR', 'group'),
     mk(5, 'Mei', 'TW', 'solo', { entitlements: [{ product_id: 'app_base', source: 'test' }], progress: [{ course_id: 'jeju-adventure', scene_index: 8, best_score: 905, plays: 1, completed_at: new Date(now - 7200000).toISOString() }] }),
     mk(6, 'Spammer', 'OT', 'solo', { is_banned: true, memo: '부적절한 닉네임' }),
@@ -412,6 +447,19 @@ class DemoRepo implements Repo {
   }
   async deleteMember(id: string) {
     this.mutMembers((ms) => ms.filter((m) => m.id !== id));
+  }
+  async setMemberPin(id: string, pin: string) {
+    if (!/^[0-9]{4}$/.test(pin)) throw new Error('PIN은 숫자 4자리예요.');
+    const me = this.members().find((m) => m.id === id);
+    const key = (n?: string) => (n ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+    if (this.members().some((m) => m.id !== id && m.has_pin && key(m.nickname) === key(me?.nickname))) throw new Error('같은 닉네임을 다른 회원이 PIN으로 사용 중이에요. 먼저 닉네임을 바꿔 주세요.');
+    this.mutMembers((ms) => ms.map((m) => (m.id === id ? { ...m, has_pin: true, pin_failed: 0, pin_locked_until: null, pin_updated_at: new Date().toISOString() } : m)));
+  }
+  async unlockMemberPin(id: string) {
+    this.mutMembers((ms) => ms.map((m) => (m.id === id ? { ...m, pin_failed: 0, pin_locked_until: null } : m)));
+  }
+  async clearMemberPin(id: string) {
+    this.mutMembers((ms) => ms.map((m) => (m.id === id ? { ...m, has_pin: false, pin_failed: 0, pin_locked_until: null, pin_updated_at: null } : m)));
   }
   async grant(userId: string, productId: string) {
     this.mutMembers((ms) =>

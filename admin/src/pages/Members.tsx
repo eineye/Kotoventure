@@ -81,6 +81,7 @@ export function Members() {
               <td>
                 <b>{m.nickname}</b>
                 {m.has_pin && <span className="tag ok" title="닉네임+PIN으로 다른 기기에서 이어하기 가능">🔐 PIN</span>}
+                {m.pin_locked_until && new Date(m.pin_locked_until).getTime() > Date.now() && <span className="tag bad">PIN 잠김</span>}
                 {m.is_banned && <span className="tag bad">정지</span>}
                 <div className="dim small mono">{m.id.slice(0, 8)}…</div>
                 {m.device_id && (
@@ -163,6 +164,8 @@ function MemberModal({ m, products, courses, onClose, onChanged }: { m: Member; 
       </div>
       <button onClick={() => run('회원 정보 저장', () => repo.updateMember(m.id, { role, is_banned: banned, memo: memo || null }))}>저장</button>
 
+      <PinPanel m={m} run={run} />
+
       <h4>구매·이용 권한 (Entitlements)</h4>
       <div className="row wrap">
         {m.entitlements.map((e) => (
@@ -216,5 +219,60 @@ function MemberModal({ m, products, courses, onClose, onChanged }: { m: Member; 
       </button>
       {repo.mode === 'supabase' && <p className="hint">로그인 계정(auth.users) 자체 삭제는 Supabase 대시보드 → Authentication 에서 진행하세요.</p>}
     </Modal>
+  );
+}
+
+/** nickname PIN: state, unlock, new PIN, remove. The PIN itself is stored only as a hash and cannot be shown. */
+function PinPanel({ m, run }: { m: Member; run: (label: string, fn: () => Promise<void>) => Promise<void> }) {
+  const [pin, setPin] = useState('');
+  const locked = !!m.pin_locked_until && new Date(m.pin_locked_until).getTime() > Date.now();
+  return (
+    <>
+      <h4>🔐 닉네임 PIN</h4>
+      <div className="row wrap">
+        {m.has_pin ? <span className="tag ok">PIN 설정됨</span> : <span className="tag">PIN 없음</span>}
+        {m.has_pin && m.pin_updated_at && <span className="dim small">마지막 변경 {fmtDate(m.pin_updated_at)}</span>}
+        {m.has_pin && (m.pin_failed ?? 0) > 0 && <span className="tag warn">연속 오류 {m.pin_failed}회</span>}
+        {locked && <span className="tag bad">잠김 ~ {fmtDate(m.pin_locked_until!)}</span>}
+        {locked || (m.pin_failed ?? 0) > 0 ? (
+          <button className="ghost small" onClick={() => run('PIN 잠금 해제', () => repo.unlockMemberPin(m.id))}>
+            잠금 해제
+          </button>
+        ) : null}
+      </div>
+      <div className="row">
+        <input
+          data-testid="admin-pin"
+          inputMode="numeric"
+          maxLength={4}
+          placeholder="새 PIN (숫자 4자리)"
+          value={pin}
+          onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+          style={{ width: 170, letterSpacing: pin ? 6 : 0, fontFamily: pin ? "monospace" : undefined }}
+        />
+        <button
+          className="ghost"
+          disabled={pin.length !== 4}
+          onClick={() =>
+            confirm(`'${m.nickname}' 회원의 PIN을 ${pin} (으)로 ${m.has_pin ? '재설정' : '설정'}할까요?\n회원에게 새 PIN을 직접 알려 주세요.`) &&
+            run(m.has_pin ? 'PIN 재설정' : 'PIN 설정', async () => {
+              await repo.setMemberPin(m.id, pin);
+              setPin('');
+            })
+          }
+        >
+          {m.has_pin ? 'PIN 재설정' : 'PIN 설정'}
+        </button>
+        {m.has_pin && (
+          <button
+            className="link red"
+            onClick={() => confirm(`'${m.nickname}' 회원의 PIN을 삭제할까요?\n닉네임 보호가 풀리고, 다른 기기에서 이어하기를 할 수 없게 돼요.`) && run('PIN 삭제', () => repo.clearMemberPin(m.id))}
+          >
+            PIN 삭제
+          </button>
+        )}
+      </div>
+      <p className="hint">PIN은 암호화(해시)되어 저장되므로 관리자도 기존 PIN을 볼 수 없어요. 회원이 PIN을 잊었다면 본인 확인 후 새 PIN으로 재설정하고 알려 주세요.</p>
+    </>
   );
 }
