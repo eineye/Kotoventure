@@ -30,6 +30,10 @@ export interface Member {
   memo: string | null;
   created_at: string;
   last_seen_at: string | null;
+  /** nickname is protected by a PIN (can be restored on another phone) */
+  has_pin?: boolean;
+  /** random id of the install – accounts with the same one were made on the same phone */
+  device_id?: string | null;
   entitlements: { product_id: string; source: string }[];
   progress: MemberProgress[];
 }

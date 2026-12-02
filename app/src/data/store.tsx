@@ -19,6 +19,7 @@ import { LangContext } from '../ui/Text';
 import { buyProduct } from './purchases';
 import { dropKey, getJSON, setJSON } from './storage';
 import { supabase } from './supabase';
+import { LAST_NICK, changeNicknameOnServer, deviceId, restoreOnServer, setPinOnServer, type AccountError, type LastNickname } from './account';
 
 export interface Profile {
   id: string;
@@ -32,6 +33,8 @@ export interface Profile {
   month?: number;
   /** guide = instant feedback; real = results revealed in a nightly summary */
   mode?: 'guide' | 'real';
+  /** nickname + PIN protect the progress (can be restored on another phone) */
+  hasPin?: boolean;
 }
 
 interface State {
@@ -66,6 +69,12 @@ interface Api extends State {
   purchase(p: Product): Promise<boolean>;
   collectedCards: Set<string>;
   signOut(): Promise<void>;
+  /** bring a PIN-protected account to this phone (nickname + PIN) */
+  restore(nickname: string, pin: string, lang: Profile['lang']): Promise<AccountError | null>;
+  /** set or change the PIN (claims the nickname) */
+  setPin(pin: string): Promise<AccountError | null>;
+  /** change the nickname (checked against PIN-protected nicknames) */
+  rename(nickname: string): Promise<AccountError | null>;
 }
 
 const K = { profile: 'kv.profile', progress: 'kv.progress', ent: 'kv.entitlements', trips: 'kv.trips', spots: 'kv.savedSpots', route: 'kv.routeSpots', entry: 'kv.entryRoutes' };
@@ -75,6 +84,52 @@ const localId = () => 'local-' + Math.random().toString(36).slice(2, 10);
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [s, setS] = useState<State>({ ready: false, content: SEED_BUNDLE, profile: null, progress: {}, entitlements: ['app_base'], trips: [], savedSpots: [], routeSpots: {}, entryRoutes: {} });
+
+  /** pull progress & purchases from the server (other device / reinstall / restored account) */
+  const syncRemote = useCallback(async (profile: Profile) => {
+    if (!supabase) return;
+    const { data } = await supabase.auth.getSession();
+    if (!data.session) return;
+    const [ents, prog, me] = await Promise.all([
+      supabase.from('entitlements').select('product_id'),
+      supabase.from('progress').select('*'),
+      supabase.from('profiles').select('has_pin').eq('id', profile.id).maybeSingle(),
+    ]);
+    // the PIN may have been set on another phone (or the column is missing on older servers)
+    const hasPin = !!(me.data as { has_pin?: boolean } | null)?.has_pin;
+    if (hasPin !== !!profile.hasPin && !me.error)
+      setS((x) => {
+        if (!x.profile) return x;
+        const p2 = { ...x.profile, hasPin };
+        setJSON(K.profile, p2);
+        return { ...x, profile: p2 };
+      });
+    setS((x) => {
+      const merged = { ...x.progress };
+      for (const r of prog.data ?? []) {
+        const local = merged[r.course_id];
+        // keep whichever copy went further (other device / reinstall)
+        const remoteAhead = (r.best_score ?? 0) > (local?.bestScore ?? 0) || (!!r.completed_at && !local?.completedAt);
+        if (!local || remoteAhead) {
+          merged[r.course_id] = {
+            courseId: r.course_id,
+            ...unpackStats(r.stats, r.course_version),
+            sceneIndex: r.scene_index,
+            stepIndex: r.step_index,
+            cards: r.cards,
+            phrases: r.phrases,
+            completedAt: r.completed_at ?? undefined,
+            bestScore: r.best_score ?? undefined,
+            plays: r.plays,
+          };
+        }
+      }
+      const remoteEnt = (ents.data ?? []).map((e: any) => e.product_id);
+      return { ...x, progress: merged, entitlements: Array.from(new Set([...x.entitlements, ...remoteEnt])) };
+    });
+    supabase.from('profiles').update({ last_seen_at: new Date().toISOString() }).eq('id', profile.id).then(() => {});
+    deviceId().then((device_id) => supabase?.from('profiles').update({ device_id }).eq('id', profile.id).then(() => {}));
+  }, []);
 
   /* boot: cached content + local profile, then remote sync */
   useEffect(() => {
@@ -89,40 +144,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const entryRoutes = (await getJSON<Record<string, string>>(K.entry)) ?? {};
       setS({ ready: true, content, profile, progress, entitlements: ent, trips, savedSpots, routeSpots, entryRoutes });
 
-      if (supabase && profile) {
-        const { data } = await supabase.auth.getSession();
-        if (!data.session) return;
-        const [ents, prog] = await Promise.all([
-          supabase.from('entitlements').select('product_id'),
-          supabase.from('progress').select('*'),
-        ]);
-        setS((x) => {
-          const merged = { ...x.progress };
-          for (const r of prog.data ?? []) {
-            const local = merged[r.course_id];
-            // keep whichever copy went further (other device / reinstall)
-            const remoteAhead = (r.best_score ?? 0) > (local?.bestScore ?? 0) || (!!r.completed_at && !local?.completedAt);
-            if (!local || remoteAhead) {
-              merged[r.course_id] = {
-                courseId: r.course_id,
-                ...unpackStats(r.stats, r.course_version),
-                sceneIndex: r.scene_index,
-                stepIndex: r.step_index,
-                cards: r.cards,
-                phrases: r.phrases,
-                completedAt: r.completed_at ?? undefined,
-                bestScore: r.best_score ?? undefined,
-                plays: r.plays,
-              };
-            }
-          }
-          const remoteEnt = (ents.data ?? []).map((e: any) => e.product_id);
-          return { ...x, progress: merged, entitlements: Array.from(new Set([...x.entitlements, ...remoteEnt])) };
-        });
-        supabase.from('profiles').update({ last_seen_at: new Date().toISOString() }).eq('id', profile.id).then(() => {});
-      }
+      if (profile) await syncRemote(profile);
     })();
-  }, []);
+  }, [syncRemote]);
 
   const signUp = useCallback(async ({ lang = 'en', ...p }: Omit<Profile, 'id' | 'lang'> & { lang?: Profile['lang'] }) => {
     let id = localId();
@@ -131,8 +155,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const { data, error } = await supabase.auth.signInAnonymously({
         options: { data: { nickname: p.nickname, country: p.country, party_type: p.party, avatar: p.avatar } },
       });
-      if (!error && data.user) id = data.user.id;
-      else console.warn('[auth] anonymous sign-in failed, continuing offline', error);
+      if (!error && data.user) {
+        id = data.user.id;
+        const uid = id;
+        deviceId().then((device_id) => supabase?.from('profiles').update({ device_id }).eq('id', uid).then(() => {}));
+      } else console.warn('[auth] anonymous sign-in failed, continuing offline', error);
     }
     const profile: Profile = { ...p, id, lang };
     await setJSON(K.profile, profile);
@@ -210,10 +237,68 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    const me = s.profile;
+    if (me) await setJSON(LAST_NICK, { nickname: me.nickname, hasPin: !!me.hasPin } satisfies LastNickname);
     if (supabase) await supabase.auth.signOut();
     await Promise.all([dropKey(K.profile), dropKey(K.progress), dropKey(K.ent), dropKey(K.trips)]);
     setS((x) => ({ ...x, profile: null, progress: {}, entitlements: ['app_base'], trips: [] }));
+  }, [s.profile]);
+
+  const restore = useCallback(
+    async (nickname: string, pin: string, lang: Profile['lang']): Promise<AccountError | null> => {
+      if (!supabase) return 'offline';
+      // a fresh anonymous session on this phone receives the restored account
+      const { data: sess } = await supabase.auth.getSession();
+      let uid = sess.session?.user.id;
+      if (!uid) {
+        const { data, error } = await supabase.auth.signInAnonymously();
+        if (error || !data.user) return 'failed';
+        uid = data.user.id;
+      }
+      const r = await restoreOnServer(nickname, pin);
+      if (typeof r === 'string') return r;
+      const profile: Profile = {
+        id: uid,
+        nickname: r.nickname,
+        country: r.country ?? 'OT',
+        party: (r.party as PartyType) ?? 'solo',
+        avatar: r.avatar ?? 'alex',
+        lang,
+        hasPin: true,
+      };
+      await setJSON(K.profile, profile);
+      setS((x) => ({ ...x, profile }));
+      await syncRemote(profile);
+      return null;
+    },
+    [syncRemote],
+  );
+
+  const setPin = useCallback(async (pin: string) => {
+    const e = await setPinOnServer(pin);
+    if (!e)
+      setS((x) => {
+        if (!x.profile) return x;
+        const profile = { ...x.profile, hasPin: true };
+        setJSON(K.profile, profile);
+        return { ...x, profile };
+      });
+    return e;
   }, []);
+
+  const rename = useCallback(async (nickname: string) => {
+    const n = nickname.trim();
+    if (!n || n.length > 20) return 'bad_nickname' as const;
+    const e = s.profile && !s.profile.id.startsWith('local-') ? await changeNicknameOnServer(n) : null;
+    if (!e)
+      setS((x) => {
+        if (!x.profile) return x;
+        const profile = { ...x.profile, nickname: n };
+        setJSON(K.profile, profile);
+        return { ...x, profile };
+      });
+    return e;
+  }, [s.profile]);
 
   const saveTrip = useCallback((t: TripSpec) => {
     setS((x) => {
@@ -273,7 +358,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const collectedCards = useMemo(() => new Set(Object.values(s.progress).flatMap((p) => p.cards)), [s.progress]);
 
-  const api: Api = { ...s, content, toggleSpot, setRouteSpot, setEntryRoute, saveTrip, deleteTrip, signUp, updateProfile, saveProgress, resetProgress, isUnlocked, productFor, purchase, collectedCards, signOut };
+  const api: Api = { ...s, content, toggleSpot, setRouteSpot, setEntryRoute, saveTrip, deleteTrip, signUp, updateProfile, saveProgress, resetProgress, isUnlocked, productFor, purchase, collectedCards, signOut, restore, setPin, rename };
   return (
     <Ctx.Provider value={api}>
       <LangContext.Provider value={s.profile?.lang ?? 'en'}>{children}</LangContext.Provider>

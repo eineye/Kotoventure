@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -9,6 +9,16 @@ import {
 } from "react-native";
 import { LangContext, Text } from "../ui/Text";
 import { CountryPicker } from "../ui/CountryPicker";
+import { PinInput } from "../ui/PinSheet";
+import { getJSON } from "../data/storage";
+import {
+  LAST_NICK,
+  accountErrorText,
+  accountsEnabled,
+  nicknameStatus,
+  type LastNickname,
+  type NicknameStatus,
+} from "../data/account";
 import {
   MONTH_NAMES,
   PARTY_TYPES,
@@ -50,8 +60,18 @@ const LANGUAGES: { id: string; label: string; sub: string; ready: boolean }[] =
 
 /** Simplest signup: nickname + country → party type → character. No email or password. */
 export function Onboarding({ onDone }: { onDone: () => void }) {
-  const { signUp } = useStore();
+  const { signUp, restore } = useStore();
   const [step, setStep] = useState(-1);
+  // the nickname used last on this phone, nickname check, and "continue with nickname + PIN"
+  const [last, setLast] = useState<LastNickname | null>(null);
+  const [nickStatus, setNickStatus] = useState<NicknameStatus>("unknown");
+  const [rNick, setRNick] = useState("");
+  const [rPin, setRPin] = useState("");
+  const [rErr, setRErr] = useState<string | null>(null);
+  const [rBusy, setRBusy] = useState(false);
+  useEffect(() => {
+    getJSON<LastNickname>(LAST_NICK).then(setLast);
+  }, []);
   const [lang, setLang] = useState<"en" | "ko" | "ja" | "zh" | "es" | "vi" | "th">("en");
   const [nickname, setNickname] = useState("");
   const [country, setCountry] = useState<string | null>(null);
@@ -62,6 +82,33 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
   const L = t(lang);
   const ko = lang === "ko";
   const lead = avatarById(avatar);
+
+  // is the nickname already protected by someone's PIN?
+  useEffect(() => {
+    if (!accountsEnabled || !nickname.trim()) return;
+    let live = true;
+    const h = setTimeout(() => nicknameStatus(nickname).then((st) => live && setNickStatus(st)), 400);
+    return () => {
+      live = false;
+      clearTimeout(h);
+    };
+  }, [nickname]);
+  const taken = !!nickname.trim() && nickStatus === "taken";
+
+  const openRestore = (nick = "") => {
+    setRNick(nick);
+    setRPin("");
+    setRErr(null);
+    setStep(9);
+  };
+  const doRestore = async () => {
+    setRBusy(true);
+    setRErr(null);
+    const e = await restore(rNick, rPin, lang);
+    setRBusy(false);
+    if (e) return setRErr(accountErrorText(e, ko));
+    onDone();
+  };
 
   const finish = async () => {
     setBusy(true);
@@ -119,6 +166,39 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
                   <P>🌐 Choose your language · 언어를 선택하세요</P>
                 </View>
               </View>
+              {last && (
+                <View
+                  testID="last-nickname"
+                  style={{ marginTop: 16, backgroundColor: "#FFF8E1", borderRadius: R.m, padding: 12, gap: 8, borderLeftWidth: 4, borderLeftColor: C.yellow }}
+                >
+                  <Text style={{ fontWeight: "800", color: C.ink }}>
+                    {ko ? `👋 이 휴대폰에서 전에 쓰던 닉네임: ${last.nickname}` : "👋 Nickname used before on this phone:"}
+                    {ko ? "" : ` ${last.nickname}`}
+                  </Text>
+                  {last.hasPin && accountsEnabled ? (
+                    <Btn testID="last-continue" small label={ko ? `${last.nickname}(으)로 이어하기 (PIN 입력)` : "Continue with it (enter PIN)"} onPress={() => openRestore(last.nickname)} />
+                  ) : (
+                    <>
+                      <Text style={{ fontSize: 12, color: C.inkSoft }}>
+                        {ko ? "PIN을 정하지 않아서 이전 기록은 불러올 수 없어요. 같은 닉네임으로 새로 시작할 수 있어요." : "It had no PIN, so its progress cannot be brought back. You can start again with the same nickname."}
+                      </Text>
+                      <Btn testID="last-reuse" small kind="ghost" label={ko ? "이 닉네임으로 새로 시작" : "Start again with this nickname"} onPress={() => { setNickname(last.nickname); setStep(0); }} />
+                    </>
+                  )}
+                </View>
+              )}
+              {accountsEnabled && (
+                <Pressable
+                  testID="restore-open"
+                  onPress={() => openRestore(last?.hasPin ? last.nickname : "")}
+                  accessibilityRole="button"
+                  style={{ marginTop: 14, alignSelf: "center", paddingVertical: 8, paddingHorizontal: 14 }}
+                >
+                  <Text style={{ color: C.blue, fontWeight: "900", fontSize: 15, textDecorationLine: "underline" }}>
+                    🔑 {ko ? "이미 쓰던 닉네임이 있어요 (닉네임 + PIN으로 이어하기)" : "I already have a nickname (continue with nickname + PIN)"}
+                  </Text>
+                </Pressable>
+              )}
               <View style={{ gap: 8, marginTop: 18 }}>
                 {LANGUAGES.map((l) => {
                   const active = l.ready && lang === l.id;
@@ -191,6 +271,54 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
             </View>
           )}
 
+          {step === 9 && (
+            <View>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+                <Kachi size={72} />
+                <View style={{ flex: 1, backgroundColor: "#FFF", padding: 12, borderRadius: R.m, ...shadow }}>
+                  <P>
+                    {ko
+                      ? "다시 만나 반가워요! 닉네임과 PIN을 넣으면 기록을 이 휴대폰으로 가져올게요."
+                      : "Welcome back! Enter your nickname and PIN and I'll bring your progress to this phone."}
+                  </P>
+                </View>
+              </View>
+              <H style={{ marginTop: 24 }}>{L.nickname}</H>
+              <TextInput
+                testID="restore-nickname"
+                value={rNick}
+                onChangeText={setRNick}
+                maxLength={20}
+                autoCapitalize="none"
+                style={{ marginTop: 8, backgroundColor: "#FFF", borderRadius: R.m, padding: 14, fontSize: 17, fontFamily: "Pretendard-Regular", borderWidth: 2, borderColor: C.line }}
+              />
+              <H style={{ marginTop: 18 }}>{ko ? "PIN (숫자 4자리)" : "PIN (4 digits)"}</H>
+              <View style={{ marginTop: 8 }}>
+                <PinInput testID="restore-pin" value={rPin} onChange={setRPin} />
+              </View>
+              {rErr && (
+                <Text testID="restore-error" style={{ color: C.red, fontWeight: "800", marginTop: 10, textAlign: "center" }}>
+                  {rErr}
+                </Text>
+              )}
+              <P dim style={{ fontSize: 12, marginTop: 10 }}>
+                {ko
+                  ? "PIN은 ‘내 정보 → 내 기록 지키기’에서 정한 숫자예요. PIN이 없던 기록은 불러올 수 없어요."
+                  : "The PIN is the number you set in ‘Me → Keep your progress safe’. Progress without a PIN cannot be brought back."}
+              </P>
+              <View style={{ flexDirection: "row", gap: 10, marginTop: 22 }}>
+                <Btn label={L.back} kind="ghost" style={{ flex: 1 }} onPress={() => setStep(-1)} />
+                <Btn
+                  testID="restore-go"
+                  label={rBusy ? "…" : ko ? "이어하기" : "Continue"}
+                  style={{ flex: 2 }}
+                  disabled={rBusy || !rNick.trim() || rPin.length !== 4}
+                  onPress={doRestore}
+                />
+              </View>
+            </View>
+          )}
+
           {step === 0 && (
             <View>
               <View
@@ -231,6 +359,16 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
                 }}
                 returnKeyType="next"
               />
+              {taken && (
+                <View testID="nickname-taken" style={{ marginTop: 8, backgroundColor: "#FDECEC", borderRadius: R.m, padding: 10, gap: 6 }}>
+                  <Text style={{ color: C.red, fontWeight: "800", fontSize: 13 }}>
+                    {ko
+                      ? "이미 PIN으로 보호된 닉네임이에요. 다른 닉네임을 쓰거나, 본인이라면 이어하기를 눌러 주세요."
+                      : "This nickname is already protected by someone's PIN. Pick another one – or, if it's yours, continue with your PIN."}
+                  </Text>
+                  <Btn small kind="ghost" label={ko ? "🔑 이 닉네임으로 이어하기" : "🔑 Continue with this nickname"} onPress={() => openRestore(nickname)} />
+                </View>
+              )}
               <H style={{ marginTop: 22 }}>{L.country}</H>
               <CountryPicker value={country} onChange={setCountry} lang={lang} />
               <H style={{ marginTop: 22 }}>
@@ -271,7 +409,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
                   testID="profile-next"
                   label={L.next}
                   style={{ flex: 2 }}
-                  disabled={!country}
+                  disabled={!country || taken}
                   onPress={() => setStep(1)}
                 />
               </View>

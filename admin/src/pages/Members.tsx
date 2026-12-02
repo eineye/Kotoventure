@@ -17,10 +17,16 @@ export function Members() {
     load();
   }, []);
 
+  // how many accounts were made on each phone
+  const sameDevice = useMemo(() => {
+    const n: Record<string, number> = {};
+    for (const m of list) if (m.device_id) n[m.device_id] = (n[m.device_id] ?? 0) + 1;
+    return n;
+  }, [list]);
   const shown = useMemo(
     () =>
       list.filter((m) => {
-        if (q && !`${m.nickname} ${m.country} ${m.id}`.toLowerCase().includes(q.toLowerCase())) return false;
+        if (q && !`${m.nickname} ${m.country} ${m.id} ${m.device_id ?? ''}`.toLowerCase().includes(q.toLowerCase())) return false;
         if (filter === 'admin') return m.role === 'admin';
         if (filter === 'banned') return m.is_banned;
         if (filter === 'paid') return m.entitlements.some((e) => e.product_id !== 'app_base');
@@ -30,9 +36,9 @@ export function Members() {
   );
 
   const exportCsv = () => {
-    const rows = [['id', 'nickname', 'country', 'party', 'role', 'banned', 'created_at', 'last_seen_at', 'entitlements', 'completed']];
+    const rows = [['id', 'nickname', 'country', 'party', 'role', 'banned', 'created_at', 'last_seen_at', 'entitlements', 'completed', 'has_pin', 'device_id']];
     for (const m of shown)
-      rows.push([m.id, m.nickname, m.country ?? '', m.party_type ?? '', m.role, String(m.is_banned), m.created_at, m.last_seen_at ?? '', m.entitlements.map((e) => e.product_id).join('|'), m.progress.filter((p) => p.completed_at).map((p) => p.course_id).join('|')]);
+      rows.push([m.id, m.nickname, m.country ?? '', m.party_type ?? '', m.role, String(m.is_banned), m.created_at, m.last_seen_at ?? '', m.entitlements.map((e) => e.product_id).join('|'), m.progress.filter((p) => p.completed_at).map((p) => p.course_id).join('|'), String(!!m.has_pin), m.device_id ?? '']);
     const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' }));
@@ -74,8 +80,15 @@ export function Members() {
             <tr key={m.id} className={m.is_banned ? 'banned' : ''}>
               <td>
                 <b>{m.nickname}</b>
+                {m.has_pin && <span className="tag ok" title="닉네임+PIN으로 다른 기기에서 이어하기 가능">🔐 PIN</span>}
                 {m.is_banned && <span className="tag bad">정지</span>}
                 <div className="dim small mono">{m.id.slice(0, 8)}…</div>
+                {m.device_id && (
+                  <div className="dim small mono" title={m.device_id}>
+                    📱 {m.device_id.slice(2, 8)}
+                    {(sameDevice[m.device_id] ?? 0) > 1 && <span className="tag warn"> 같은 기기 {sameDevice[m.device_id]}개 계정</span>}
+                  </div>
+                )}
               </td>
               <td>{m.country ?? '–'}</td>
               <td>{m.party_type ?? '–'}</td>
