@@ -257,7 +257,7 @@ export function KioskSim({ step, ctx, onDone }: SimProps) {
               {L('결제 수단을 선택하세요', 'Choose payment')} · {won(total)}
             </Text>
             <OptBtn testID="k-paycard" label={`💳 ${L('신용/체크카드', 'Credit / debit card')}`} onPress={() => setS('card')} />
-            <OptBtn testID="k-paymobile" label={`📱 ${L('간편결제 (삼성페이 등)', 'Mobile pay')}`} onPress={() => sc.info(ko ? '해외 휴대폰 결제는 안 될 수 있어요. 카드를 쓰세요.' : 'Foreign mobile wallets often fail here – use your card.')} />
+            <OptBtn testID="k-paymobile" label={`📱 ${L('간편결제 (삼성페이 등)', 'Mobile pay')}`} onPress={() => sc.info(ko ? '키오스크는 NFC(애플페이) 단말기가 없는 경우가 많고, 삼성페이·카카오페이는 한국 계정이 있어야 해요. 실물 카드를 넣으세요.' : 'Kiosks often have no NFC reader for Apple Pay, and Samsung Pay or Kakao Pay need a Korean account – insert your physical card.')} />
             <Text style={{ fontSize: 11, color: C.red, textAlign: 'center', fontWeight: '800' }}>{L('현금 결제는 카운터에 문의하세요', 'Cash: please ask at the counter')}</Text>
           </View>
         );

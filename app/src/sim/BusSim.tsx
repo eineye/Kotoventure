@@ -57,7 +57,7 @@ export function BusSim({ step, ctx, onDone }: SimProps) {
 
   const tapIn = () => {
     if (door !== 'front') return sc.info(L('먼저 앞문으로 타세요.', 'Board at the front door first.'));
-    if (held !== 'tmoney') return sc.miss(L('교통카드(T머니)를 고른 다음 단말기를 누르세요. 현금 승차는 점점 사라지고 있어요.', 'Pick your T-money card, then tap the reader. Paying cash on buses is being phased out.'));
+    if (held !== 'tmoney') return sc.miss(L('교통카드(T머니·와우패스)를 고른 다음 단말기를 누르세요. 해외 신용카드는 버스 단말기에 댈 수 없고, 현금 승차는 점점 사라지고 있어요.', 'Pick your T-money card, then tap the reader. Foreign credit cards cannot be tapped on Korean buses, and paying cash is being phased out.'));
     if (!paidAll) return sc.info(L('일행이 있어요 – 먼저 결제 방법을 고르세요.', 'You have companions – choose how to pay first.'));
     setHeld(null);
     sc.ok(L('"삑! 승차입니다." 손잡이를 꼭 잡으세요 – 버스가 바로 출발해요.', '"Beep! Boarding." Hold the handrail – Korean buses pull away quickly.'));

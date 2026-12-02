@@ -66,7 +66,7 @@ export function Dashboard() {
                   {c.entry.kind === 'airport' ? '✈' : '⚓'} {c.entry.code}
                 </td>
                 <td>{c.scenes.length}</td>
-                <td title={TOPICS.filter((t) => !tp.has(t.id)).map((t) => t.name.ko).join(', ')} className={tp.size < 8 ? 'bad' : ''}>
+                <td title={TOPICS.filter((t) => !tp.has(t.id)).map((t) => t.name.ko).join(', ')} className={tp.size < TOPICS.length ? 'bad' : ''}>
                   {tp.size}/8
                 </td>
                 <td>{s?.players ?? 0}</td>

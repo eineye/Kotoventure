@@ -5,6 +5,7 @@ export const TOPICS: { id: TopicId; name: L; icon: string; color: string }[] = [
   { id: 'lodging', name: { en: 'Lodging', ko: '숙박' }, icon: '🏨', color: '#7A4FD6' },
   { id: 'food', name: { en: 'Food', ko: '음식' }, icon: '🍚', color: '#E8772E' },
   { id: 'money', name: { en: 'Money', ko: '돈' }, icon: '💴', color: '#1E9E6A' },
+  { id: 'payment', name: { en: 'Payment', ko: '결제' }, icon: '💳', color: '#0E8C8C' },
   { id: 'etiquette', name: { en: 'Etiquette', ko: '생활예절' }, icon: '🙇', color: '#D94A7A' },
   { id: 'law', name: { en: 'Law & Safety', ko: '법규' }, icon: '⚖️', color: '#4A5568' },
   { id: 'weather', name: { en: 'Weather', ko: '날씨' }, icon: '⛅', color: '#1FA2C7' },

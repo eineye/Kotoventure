@@ -30,7 +30,7 @@ export const gyeongjuHeritage: Course = {
   coverBg: 'temple',
   access: 'base',
   isPublished: true,
-  version: 5,
+  version: 6,
   sortOrder: 3,
   scenes: [
     {
@@ -49,6 +49,7 @@ export const gyeongjuHeritage: Course = {
           no('A taxi all the way', 'Possible, but expensive and slower in traffic.', { money: -75000 }, 'taxi'),
         ], 'tr-arex'),
         simulate('train', 'transport', 'KTX map & ticket machine', 'At Seoul Station, find Gyeongju on the KTX map, then buy a ticket for your whole party at the self-service machine. Your hanok check-in is at 13:00 – arrive in time!', { from: 'seoul', to: 'singyeongju', arriveBy: '13:00' }, 'tr-ktx'),
+        learn('pay-transport'),
         event('weather', 'Autumn in Gyeongju', 'It\'s late October – clear blue skies and ginkgo trees turning gold. But mornings are chilly (8 °C) and afternoons warm (22 °C).', undefined, 'autumn', { months: M.autumn }),
         event('weather', 'Spring in Gyeongju', 'It\'s April – cherry blossoms line Bomun Lake. Mornings are chilly (7 °C) and afternoons warm (20 °C).', undefined, 'spring', { months: M.spring }),
         event('weather', 'Summer in Gyeongju', 'It\'s 32 °C and humid – the tomb parks have little shade.', undefined, 'summer', { months: M.summer }),
@@ -101,6 +102,7 @@ export const gyeongjuHeritage: Course = {
         ], undefined, { chance: 0.45 }),
         say('Next morning you grab breakfast in a hanok café on Hwangnidan-gil – ordering is by kiosk only.'),
         simulate('kiosk', 'money', 'Hanok café kiosk', 'Korean-only kiosk, people waiting behind you. Order a large hot café latte and a croffle to take away, and pay by card.', { menu: 'cafe', order: [{ id: 'latte', qty: 1, temp: 'hot', size: 'L' }, { id: 'croffle', qty: 1 }], dineIn: false, english: false }),
+        learn('pay-shop'),
         learn('lo-airbnb'),
       ],
     },

@@ -30,7 +30,7 @@ export const kcultureExperience: Course = {
   coverBg: 'stage',
   access: 'base',
   isPublished: true,
-  version: 6,
+  version: 7,
   sortOrder: 5,
   scenes: [
     {
@@ -44,7 +44,8 @@ export const kcultureExperience: Course = {
           no('All trains stop everywhere', 'You zoom past your station on an express.', { energy: -10 }),
         ], 'tr-transfer'),
         simulate('tmoney', 'transport', 'Get your T-money at Gimpo', 'Subway gates only take transit cards. Buy a T-money card, top it up at the machine and ride Line 9 to Hongdae.', { buyCard: true }, 'tr-tmoney'),
-        learn('mo-card'),
+        learn('pay-transit'),
+        learn('pay-prepaid'),
         event('weather', 'Spring yellow dust', 'It\'s April. Cherry blossoms are out – but so is "hwangsa" (yellow dust) blowing from the continent.', { energy: -5 }, 'fine-dust', { months: M.spring }),
         learn('we-dust', { months: M.spring }),
       ],
@@ -149,6 +150,8 @@ export const kcultureExperience: Course = {
           no('Expect it to be free', 'It costs a little – no big deal.', {}),
         ]),
         simulate('cashpay', 'money', 'Convenience-store checkout', 'Pay for your Han River ramyeon, a banana milk and a plastic bag – try to use your coins!', { shop: '편의점 Convenience store (한강공원)', items: [{ name: '컵라면 Cup ramyeon', price: 1800 }, { name: '바나나우유 Banana milk', price: 1700 }, { name: '봉투 Plastic bag', price: 100 }], cashOnly: false }),
+        learn('pay-mobile'),
+        learn('pay-kpay'),
         simulate('recycle', 'etiquette', 'Han River recycling station', 'Done eating! The park has a recycling station with separate bins. Sort everything from your picnic.', { trash: ['cup', 'can', 'chicken-meat', 'bones', 'tissue', 'bag', 'pet', 'box'] }, 'et-trash'),
         ask('law', 'A friend wants to light some fireworks in the park.', [
           ok('No – fireworks and open flames are banned in most river parks', 'Correct. Fines apply.', { manner: 5 }),
@@ -169,6 +172,7 @@ export const kcultureExperience: Course = {
         ], 'mo-tax'),
         say('In the afternoon you try a PC bang – a huge gaming café with fast PCs, ramyeon delivered to your seat and comfy chairs. Everything is ordered at the kiosk.'),
         simulate('kiosk', 'money', 'PC bang kiosk', 'Charge 3 hours of PC time, then order Jjapaghetti and a large iced tea to your seat. Korean only!', { menu: 'pcbang', order: [{ id: 'pc3', qty: 1 }, { id: 'jjapa', qty: 1 }, { id: 'icetea', qty: 1, size: 'L' }], dineIn: true, english: false }),
+        learn('pay-shop'),
         ask('law', 'The PC bang staff ask for ID in the evening. Why?', [
           ok('Minors can\'t stay late in PC bangs – staff check age at night', 'Right. Keep a copy/ID on you.', { manner: 3 }, 'passport'),
           no('To keep my passport as a deposit', 'No – never leave your passport as a deposit.', {}),

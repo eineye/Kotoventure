@@ -69,7 +69,7 @@ export function TicketSim({ step, ctx, onDone }: SimProps) {
   };
 
   const pay = (how: 'card' | 'phone' | 'foreign') => {
-    if (how === 'foreign') return sc.miss(L('해외 결제 앱은 대부분 안 돼요. 카드나 현금을 쓰세요.', 'Foreign payment apps usually don\'t work here – use a card or cash.'));
+    if (how === 'foreign') return sc.miss(L('자국 결제 앱은 알리페이+·위챗페이 로고가 있는 제휴 매장에서만 돼요. 여기서는 카드나 현금을 쓰세요.', 'Home-country pay apps work only at partner shops showing the Alipay+/WeChat Pay logo – use a card or cash here.'));
     sc.ok(L('결제 완료! 표(바코드)를 받았어요.', 'Paid! You get your barcode tickets.'));
     add(`Paid ${won(paid)} by card`);
     setStage('gate');
@@ -155,7 +155,7 @@ export function TicketSim({ step, ctx, onDone }: SimProps) {
             {L('결제할 금액', 'To pay')}: {won(paid)}
           </H>
           <OptBtn testID="tk-card" label={L('💳 카드 결제', '💳 Pay by card')} onPress={() => pay('card')} />
-          <OptBtn testID="tk-phone" label={L('📱 삼성페이 등 국내 간편결제 (등록된 카드)', '📱 Phone wallet with a registered card')} onPress={() => pay('phone')} />
+          <OptBtn testID="tk-phone" label={L('📱 애플페이 (해외 카드 등록)', '📱 Apple Pay with my foreign card')} onPress={() => pay('phone')} />
           <OptBtn testID="tk-foreign" label={L('🌐 해외 전용 결제 앱 (WeChat 등)', '🌐 A home-country-only payment app')} onPress={() => pay('foreign')} />
         </Box>
       )}
