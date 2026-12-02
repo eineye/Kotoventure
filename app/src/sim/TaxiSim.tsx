@@ -109,7 +109,7 @@ export function TaxiSim({ step, ctx, onDone }: SimProps) {
       {stage === 'done' && (
         <DoneCard title={L('택시 도착', 'Arrived by taxi')} score={sc.final()} lang={ctx.lang} log={[...log, `Fare ${won(total)}`]} onContinue={() => onDone({ score: sc.final(), effects: { money: -total }, log })} />
       )}
-      {stage !== 'done' && <P dim style={{ fontSize: 12, color: C.inkSoft }}>💡 {L('카카오T·우티(Uber) 등 앱은 외국 카드 등록이 가능해요.', 'Apps like Kakao T or Uber accept many foreign cards.')}</P>}
+      {stage !== 'done' && <P dim style={{ fontSize: 12, color: C.inkSoft }}>💡 {L('카카오T·우티(Uber) 등 앱은 외국 카드 등록이 가능해요. 길에서 잡은 택시도 단말기로 해외 카드·티머니·와우패스 결제가 돼요.', 'Apps like Kakao T or Uber accept many foreign cards. Street taxis also take foreign Visa/Mastercard, T-money and WOWPASS at the card terminal.')}</P>}
     </SimShell>
   );
 }

@@ -32,7 +32,7 @@ export const busanFood: Course = {
   coverBg: 'market',
   access: 'base',
   isPublished: true,
-  version: 7,
+  version: 8,
   sortOrder: 2,
   scenes: [
     {
@@ -54,6 +54,7 @@ export const busanFood: Course = {
           no('Ignore it, typhoons never reach Korea', 'They do – mostly Jeju and the south coast in Aug–Sep.', { energy: -5 }),
         ], 'we-rain'),
         simulate('atm', 'money', 'Global ATM in the arrivals hall', 'You need about ₩100,000 in cash for the fish market and street food. Use the Global ATM: choose the right menu, insert your card, enter your PIN, pick the amount – and don\'t fall for the currency-conversion trap. Bonus: practise a Korean passbook update.', { targetKRW: 100000, passbookPractice: true }, 'mo-atm'),
+        learn('pay-overview'),
         ask('lodging', 'Before leaving the airport: how do you keep your hotel\'s address handy?', [
           flag(ok('Save a screenshot of the address in KOREAN (Hangul) + the phone number', 'Smart – many taxi drivers can\'t read romanised addresses.', { manner: 2 }, 'hotel'), 'hangulAddr'),
           no('The English hotel name is enough', 'We\'ll see…', {}),
@@ -98,6 +99,7 @@ export const busanFood: Course = {
           no('Stuff it all in at once', 'Burnt tongue! Ow!', { energy: -8, money: -2000 }),
         ], 'fo-street'),
         simulate('cashpay', 'money', 'Pay the hotteok ajumma', 'Market stalls take cash. Pay for two seed hotteok and two fish-cake skewers with the money in your wallet – small notes and coins make the ajumma happy.', { shop: 'BIFF 씨앗호떡 · 어묵 Seed hotteok & eomuk stall', items: [{ name: '씨앗호떡 ×2 Seed hotteok', price: 4000 }, { name: '어묵 ×2 Fish-cake skewers', price: 2000 }], cashOnly: true }, 'mo-notes'),
+        learn('pay-cash'),
         ask('food', 'Fish-cake (eomuk) skewers simmer in broth. The paper cups next to them?', [
           ok('The broth is free – ladle some into a cup; pay per skewer when done', 'Yes! Keep your sticks so the vendor can count.', { energy: 6, money: -3000 }),
           no('The broth costs extra so skip it', 'It\'s free. You missed the best part!', {}),
@@ -113,6 +115,7 @@ export const busanFood: Course = {
         say('Day 2. Busan\'s soul food for breakfast: dwaeji gukbap – milky pork-bone soup with rice.'),
         say('Gukbap shops are honbap (solo dining) heaven: single seats at the counter.', { parties: ['solo'] }),
         simulate('kiosk', 'money', 'Order at the gukbap kiosk', 'The shop has a Korean-only ordering kiosk by the door and the queue is growing. Order one pork rice soup, an extra bowl of rice and a cider, to eat here.', { menu: 'gukbap', order: [{ id: 'dwaeji', qty: 1 }, { id: 'rice', qty: 1 }, { id: 'cider', qty: 1 }], dineIn: true, english: false }, 'fo-solo'),
+        ask('payment', 'Next time a kiosk says your foreign card is declined (승인 거절). What do you do?', [ok('Pay with a WOWPASS card – or order and pay in cash at the counter', 'Solved! Some kiosks are connected only to Korean card networks.', { energy: 2 }, 'kiosk'), no('Keep trying the same card again and again', 'The queue grows… Use a WOWPASS card or pay in cash at the counter.', { energy: -3 })], 'pay-shop'),
         ask('food', 'Your soup arrives plain, with small bowls of salted shrimp, chives and chili paste. What do you do?', [
           ok('Season it myself with saeujeot and buchu, to taste', 'That\'s the way. Every Busan local has their own mix.', { energy: 15 }, 'gukbap'),
           no('Complain that it has no taste', 'It\'s meant to be seasoned by you!', { manner: -5, energy: 10 }),

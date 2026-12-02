@@ -71,7 +71,7 @@ export function TmoneySim({ step, ctx, onDone }: SimProps) {
         setHeld(null);
         sc.ok('Card detected. Leave it on the pad.');
         setS('amount');
-      } else if (held === 'visa') sc.miss('Your bank card is not a transit card here – place the T-money card.');
+      } else if (held === 'visa') sc.miss('Foreign bank cards cannot be tapped at Korean transit readers yet – place the T-money card.');
       else sc.info('Select your T-money card in the wallet, then tap the card pad.');
     } else if (s === 'charging') sc.miss('Never lift the card while it is charging (충전 중) – the top-up can fail.');
     else if (s === 'charged') {

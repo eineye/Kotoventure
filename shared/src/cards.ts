@@ -211,6 +211,133 @@ export const CARDS: KnowledgeCard[] = [
     title: { en: 'Eating alone & kiosks', ko: '혼밥·키오스크' },
     body: { en: 'Solo dining (honbap) is common now. Many places use kiosks or table tablets with English. Some BBQ/stew places require a 2-person minimum order – look for "1인분 가능" (single portion OK).', ko: '혼밥 OK. 1인분 가능 확인.' },
   },
+  // ───────────── PAYMENT ─────────────
+  {
+    id: 'pay-overview', topic: 'payment', prop: 'phone-pay',
+    title: { en: 'Paying in Korea – the 6 ways at a glance', ko: '한국에서 결제하기 – 6가지 수단 한눈에 보기' },
+    body: {
+      en: 'Most visitors need just three things: a foreign Visa/Mastercard for shops, a transit card (T-money or WOWPASS) for buses and the subway, and a little cash (₩) for markets and topping up. Apple Pay and Alipay+/WeChat Pay are a bonus where accepted. Korean apps like Kakao Pay or Naver Pay are not for short-term visitors.',
+      ko: '대부분의 여행자에게는 세 가지면 충분해요. 매장 결제용 해외 Visa/Mastercard, 버스·지하철용 교통카드(티머니 또는 와우패스), 그리고 시장·충전용 소액 현금(원화). 애플페이와 알리페이+/위챗페이는 되는 곳에서 쓰면 편리해요. 카카오페이·네이버페이 같은 한국 간편결제는 단기 여행자는 쓸 수 없어요.',
+    },
+    tips: [
+      { en: 'Foreign credit/debit card (Visa, Mastercard, JCB, Amex, UnionPay): department stores, duty-free, hotels, restaurants, convenience stores, cafés, taxis – but NOT tapped on buses or the subway.', ko: '해외 신용·체크카드(Visa·Mastercard·JCB·Amex·UnionPay): 백화점·면세점·호텔·식당·편의점·카페·택시 – 단, 버스·지하철에 직접 태그는 안 돼요.' },
+      { en: 'Prepaid card for foreigners (WOWPASS, NAMANE): pay in shops AND ride public transport (T-money built in).', ko: '외국인 전용 선불카드(와우패스·나마네): 매장 결제 + 대중교통(티머니 기능 내장)까지 한 장으로.' },
+      { en: 'Transit card (T-money, Climate Card): subway, city and village buses, convenience stores, most taxis.', ko: '교통카드(티머니·기후동행카드): 지하철, 시내·마을버스, 편의점, 대부분의 택시.' },
+      { en: 'Global mobile pay (Apple Pay, Alipay+, WeChat Pay): convenience stores, franchises, department stores, duty-free, Olive Young and more. Google Pay does not work in Korean shops.', ko: '글로벌 모바일 페이(애플페이·알리페이+·위챗페이): 편의점·프랜차이즈·백화점·면세점·올리브영 등. 구글페이는 한국 매장에서 안 돼요.' },
+      { en: 'Korean easy-pay apps (Kakao Pay, Naver Pay, Toss, Samsung Pay): need a Korean phone number, bank account and residence card – not for tourists.', ko: '한국 간편결제(카카오페이·네이버페이·토스·삼성페이): 한국 휴대폰 번호·은행 계좌·외국인등록증이 필요해 여행자는 사용 불가.' },
+      { en: 'Cash (₩): traditional markets, street stalls, pojangmacha tents, some small restaurants and T-money top-ups.', ko: '현금(원화): 전통시장·노점·포장마차·일부 소규모 식당, 교통카드 충전.' },
+    ],
+    phrase: { hangul: '카드 돼요?', roman: 'Ka-deu dwae-yo?', meaning: 'Can I pay by card?' },
+  },
+  {
+    id: 'mo-card', topic: 'payment', prop: 'phone-pay',
+    title: { en: 'Foreign credit & debit cards', ko: '해외 신용·체크카드' },
+    body: {
+      en: 'Visa, Mastercard, JCB, Amex and UnionPay are accepted almost everywhere – department stores, duty-free shops, hotels, restaurants, convenience stores, cafés and taxis – even for small amounts. But you cannot tap a foreign card at bus or subway readers, and some unmanned kiosks or small shops connected only to Korean payment networks may decline it.',
+      ko: 'Visa·Mastercard·JCB·Amex·UnionPay는 백화점·면세점·호텔·식당·편의점·카페·택시 등 거의 모든 곳에서 소액도 결제돼요. 하지만 버스·지하철 단말기에 해외 카드를 직접 댈 수는 없고, 국내 결제망만 연결된 일부 무인 키오스크나 작은 가게에서는 승인이 거절될 수 있어요.',
+    },
+    tips: [
+      { en: 'Declined at a kiosk? Use a WOWPASS card or pay cash at the counter.', ko: '키오스크에서 거절되면? 와우패스로 결제하거나 카운터에서 현금으로 내세요.' },
+      { en: 'Always choose KRW (₩) on the terminal – never your home currency.', ko: '단말기에서는 항상 원화(KRW)를 고르세요 – 자국 통화는 절대 선택하지 마세요.' },
+      { en: 'Bring two cards from different networks (e.g. Visa + Mastercard) in case one is declined.', ko: '한 장이 거절될 때를 대비해 브랜드가 다른 카드 두 장(예: Visa + Mastercard)을 챙기세요.' },
+    ],
+    phrase: { hangul: '카드로 할게요', roman: 'Ka-deu-ro hal-ge-yo', meaning: "I'll pay by card" },
+  },
+  {
+    id: 'pay-prepaid', topic: 'payment', prop: 'tmoney',
+    title: { en: 'Prepaid cards for foreigners: WOWPASS & NAMANE', ko: '외국인 전용 선불카드: 와우패스·나마네카드' },
+    body: {
+      en: 'WOWPASS and NAMANE are prepaid cards made for visitors. Get one instantly with just your passport at unmanned machines in airports and subway stations, then load won with foreign banknotes at the machine or from your foreign card in the app. One card pays in shops (on the Korean card network) AND works as a T-money transit card.',
+      ko: '와우패스와 나마네카드는 외국인 여행자용 선불카드예요. 공항·지하철역 무인기에서 여권만 있으면 바로 발급되고, 기계에 외화 지폐를 넣거나 앱에서 해외 카드로 원화를 충전해요. 한 장으로 일반 매장 결제(국내 카드망)와 대중교통(티머니 기능)이 모두 해결돼요.',
+    },
+    tips: [
+      { en: 'Handy when a kiosk or small shop declines foreign cards – it pays like a Korean card.', ko: '키오스크나 작은 가게에서 해외 카드가 거절될 때 특히 유용해요 – 국내 카드처럼 결제돼요.' },
+      { en: 'The transit part (T-money) is topped up separately with cash, like a normal T-money card.', ko: '교통카드(티머니) 잔액은 일반 티머니처럼 현금으로 따로 충전해요.' },
+    ],
+  },
+  {
+    id: 'pay-transit', topic: 'payment', prop: 'tmoney',
+    title: { en: 'Transit cards: T-money & Climate Card', ko: '교통카드: 티머니·기후동행카드' },
+    body: {
+      en: 'Buses and the subway do NOT take foreign credit cards at the reader – tapping a bank card directly ("open loop") is still only being planned. Use a physical transit card (T-money or WOWPASS) or, on an iPhone, T-money in Apple Wallet. T-money works nationwide: subway, city and village buses, convenience stores and most taxis.',
+      ko: '버스·지하철은 단말기에 해외 신용카드를 바로 대는 방식(오픈루프)이 아직 도입 추진 단계라 안 돼요. 실물 교통카드(티머니·와우패스)나 아이폰 애플월렛 티머니를 쓰세요. 티머니는 전국 호환으로 지하철·시내/마을버스·편의점·대부분의 택시에서 쓸 수 있어요.',
+    },
+    tips: [
+      { en: 'Top up T-money with CASH (won) at convenience stores or station top-up machines.', ko: '티머니는 편의점이나 역 충전기에서 원화 현금으로 충전해요.' },
+      { en: 'Apple Wallet T-money is topped up separately in the wallet – Apple Pay with a foreign card cannot pay the fare directly.', ko: '애플월렛 티머니는 월렛에서 따로 충전해요 – 해외카드 애플페이로 요금을 바로 낼 수는 없어요.' },
+      { en: 'Climate Card (기후동행카드): unlimited rides on Seoul public transport – short-term passes for 1, 2, 3, 5 or 7 days.', ko: '기후동행카드: 서울 대중교통 무제한 – 1·2·3·5·7일 단기권이 있어요.' },
+    ],
+    phrase: { hangul: '교통카드 주세요', roman: 'Gyo-tong-ka-deu ju-se-yo', meaning: 'A transit card, please' },
+  },
+  {
+    id: 'pay-mobile', topic: 'payment', prop: 'phone-pay',
+    title: { en: 'Mobile pay: Apple Pay, Alipay+, WeChat Pay', ko: '모바일 결제: 애플페이·알리페이+·위챗페이' },
+    body: {
+      en: 'Apple Pay works with a foreign Visa or Mastercard at shops with an NFC (contactless) terminal – convenience stores, franchises, department stores. Alipay+ and WeChat Pay work by QR code at partner shops (look for the logo), including duty-free shops and Olive Young. Google Pay has not launched in Korea, so it does not work in shops.',
+      ko: '애플페이는 해외 발급 Visa·Mastercard를 등록하면 NFC(비접촉) 단말기가 있는 편의점·프랜차이즈·백화점 등에서 쓸 수 있어요. 알리페이+·위챗페이는 로고가 붙은 제휴 가맹점(면세점·올리브영 등)에서 QR로 결제해요. 구글페이는 한국에 출시되지 않아 일반 매장에서 쓸 수 없어요.',
+    },
+    tips: [
+      { en: 'Many small shops and kiosks have no NFC reader – always carry the physical card too.', ko: '작은 가게나 키오스크는 NFC 단말기가 없는 곳이 많아요 – 실물 카드도 꼭 챙기세요.' },
+      { en: 'Apple Pay cannot pay bus or subway fares with a foreign card – use Apple Wallet T-money.', ko: '해외카드 애플페이로는 버스·지하철 요금을 낼 수 없어요 – 애플월렛 티머니를 쓰세요.' },
+    ],
+  },
+  {
+    id: 'pay-kpay', topic: 'payment', prop: 'phone-pay',
+    title: { en: 'Korean pay apps (Kakao Pay, Naver Pay, Toss, Samsung Pay)', ko: '한국 간편결제 (카카오페이·네이버페이·토스·삼성페이)' },
+    body: {
+      en: 'You will see Kakao Pay, Naver Pay, Toss and Samsung Pay everywhere in Korea – in shops, online and in delivery apps. But they need a Korean phone number, a Korean bank account and an alien registration card, so short-term visitors cannot use them. Pay with your foreign card, a WOWPASS or cash instead.',
+      ko: '카카오페이·네이버페이·토스·삼성페이는 매장·온라인·배달앱 어디서나 보이지만, 한국 휴대폰 번호·은행 계좌·외국인등록증이 필요해 단기 여행자는 쓸 수 없어요. 해외 카드나 와우패스, 현금으로 결제하세요.',
+    },
+  },
+  {
+    id: 'pay-cash', topic: 'payment', prop: 'krw-notes',
+    title: { en: 'When you need cash', ko: '현금이 필요한 곳' },
+    body: {
+      en: 'Very few shops refuse cards, but cash (won) is still needed at traditional markets, street-food stalls, pojangmacha tents, some small restaurants and for topping up transit cards. Market traders also often ask for a bank transfer, which visitors cannot do – so carry cash.',
+      ko: '카드를 거부하는 매장은 거의 없지만, 전통시장·노점·포장마차·일부 소규모 식당과 교통카드 충전에는 현금(원화)이 필요해요. 시장에서는 계좌이체를 많이 요청하는데 여행자는 할 수 없으니 현금을 챙기세요.',
+    },
+    tips: [
+      { en: 'Change about ₩20,000–30,000 at the airport for T-money top-ups and snacks.', ko: '공항에서 2~3만 원 정도는 현금으로 바꿔 두세요(교통카드 충전·간식용).' },
+      { en: 'Carry mostly ₩10,000 and ₩1,000 notes – stalls can rarely break a ₩50,000 note.', ko: '1만 원권과 1천 원권 위주로 가지고 다니세요 – 노점은 5만 원권 거스름돈이 없을 때가 많아요.' },
+    ],
+    phrase: { hangul: '현금으로 할게요', roman: 'Hyeon-geum-eu-ro hal-ge-yo', meaning: "I'll pay in cash" },
+  },
+  {
+    id: 'pay-dcc', topic: 'payment', prop: 'exchange-rate',
+    title: { en: 'Always pay in KRW (avoid DCC)', ko: '결제 통화는 무조건 원화(KRW) – DCC 피하기' },
+    body: {
+      en: 'When a card terminal or ATM asks whether to charge in KRW (won) or your home currency (USD, JPY…), always choose KRW. Choosing your own currency triggers "dynamic currency conversion" (DCC), which adds about 3–8% through a poor exchange rate.',
+      ko: '카드 단말기나 ATM에서 원화(KRW)와 자국 통화(USD·JPY 등) 중 고르라는 화면이 나오면 반드시 KRW를 누르세요. 자국 통화를 고르면 "자국통화결제(DCC)"가 적용되어 불리한 환율로 3~8%가 더 붙어요.',
+    },
+    tips: [{ en: 'If the receipt shows your home currency, ask the staff to cancel and charge again in won.', ko: '영수증에 자국 통화가 찍혔다면 직원에게 취소하고 원화로 다시 결제해 달라고 하세요.' }],
+    phrase: { hangul: '원화로 결제해 주세요', roman: 'Won-hwa-ro gyeol-je-hae ju-se-yo', meaning: 'Please charge it in won' },
+  },
+  {
+    id: 'pay-transport', topic: 'payment', prop: 'taxi',
+    title: { en: 'How to pay: transport', ko: '상황별 결제: 교통' },
+    body: {
+      en: 'City buses & subway: transit card only (T-money, WOWPASS or Apple Wallet T-money). Taxis: the card terminal takes foreign Visa/Mastercard, T-money and WOWPASS – and you can add a foreign card in the Kakao T app. KTX & express buses: foreign cards work smoothly at station counters and ticket machines; online or app booking may reject foreign cards at verification, so use a booking site that supports foreigners or the counter.',
+      ko: '시내버스·지하철: 교통카드만 가능(티머니·와우패스·애플월렛 티머니). 택시: 카드 단말기로 해외 Visa/Mastercard·티머니·와우패스 모두 결제되고, 카카오 T 앱에 해외 카드를 등록할 수도 있어요. KTX·고속버스: 역 창구·무인발권기에서는 해외 카드가 잘 되지만, 온라인·앱 예매는 해외 카드 인증 오류가 날 수 있어 외국인 지원 예매 사이트나 창구가 편해요.',
+    },
+  },
+  {
+    id: 'pay-shop', topic: 'payment', prop: 'kiosk',
+    title: { en: 'How to pay: shops, restaurants & markets', ko: '상황별 결제: 쇼핑·식당·시장' },
+    body: {
+      en: 'Malls, franchises and convenience stores: foreign cards, Apple Pay (NFC) and Alipay+/WeChat Pay all work smoothly. Local restaurants, cafés and kiosks: most take foreign cards, but a kiosk linked only to the Korean network may decline them – a WOWPASS or cash at the counter solves it at once. Traditional markets and street food: mostly cash or bank transfer, so bring ₩10,000 and ₩1,000 notes.',
+      ko: '쇼핑몰·프랜차이즈·편의점: 해외 카드, 애플페이(NFC), 알리페이+·위챗페이 모두 원활해요. 로컬 식당·카페·키오스크: 대부분 해외 카드가 되지만, 국내 결제망만 연결된 키오스크는 거절할 수 있어요 – 와우패스나 카운터 현금으로 바로 해결돼요. 전통시장·길거리 음식: 현금·계좌이체 위주라 1만 원권·1천 원권을 준비하세요.',
+    },
+    tips: [{ en: 'Department stores and major tax-free shops refund the VAT on the spot when you show your passport.', ko: '백화점과 주요 사후면세점에서는 여권을 보여 주면 즉시 환급(택스리펀드)을 받을 수 있어요.' }],
+  },
+  {
+    id: 'pay-delivery', topic: 'payment', prop: 'chicken',
+    title: { en: 'Food delivery without a Korean phone', ko: '한국 번호 없이 배달 주문하기' },
+    body: {
+      en: 'Even without a Korean phone number, some delivery apps such as Baemin (배달의민족) let you sign up with an overseas email/account and pay by foreign card (including Apple Pay) or Alipay/WeChat Pay – so you can order to your hotel or guesthouse.',
+      ko: '한국 휴대폰 번호가 없어도 배달의민족 등 일부 앱은 해외 이메일·계정으로 가입한 뒤 해외 카드(애플페이 포함)나 알리페이·위챗페이로 결제해 숙소로 배달을 시킬 수 있어요.',
+    },
+    tips: [{ en: 'Write the full Korean address of your accommodation, including the room number.', ko: '숙소의 한국어 주소를 호수까지 정확히 적으세요.' }],
+  },
   // ───────────── MONEY ─────────────
   {
     id: 'mo-notes', topic: 'money', prop: 'krw-notes',
@@ -232,11 +359,6 @@ export const CARDS: KnowledgeCard[] = [
     id: 'mo-atm', topic: 'money', prop: 'atm',
     title: { en: 'ATMs & banks', ko: 'ATM·은행' },
     body: { en: 'Use ATMs marked "Global ATM" / "Foreign Card" (big banks, many convenience stores). Choose ENGLISH on screen and ALWAYS decline "conversion to your currency" (DCC). Banks open about 09:00–16:00 on weekdays.', ko: 'Global ATM 이용, 원화로 인출. 은행은 평일 9~16시.' },
-  },
-  {
-    id: 'mo-card', topic: 'money', prop: 'phone-pay',
-    title: { en: 'Cards & mobile pay', ko: '카드·모바일 결제' },
-    body: { en: 'Visa/Mastercard work almost everywhere, even for small amounts. Foreign Apple/Google Pay works only at some terminals – carry a physical card. Some apps (Kakao Pay, Naver Pay, Alipay+, WOWPASS) now work with foreign cards or partner wallets.', ko: '해외카드 대부분 가능. 실물카드 필수 지참.' },
   },
   {
     id: 'mo-fx', topic: 'money', prop: 'exchange-rate',
@@ -536,7 +658,7 @@ export const CARDS: KnowledgeCard[] = [
     tips: [
       { en: 'Look for "1+1" and "2+1" stickers – buy one, get one free.', ko: '"1+1", "2+1" 스티커 = 하나 더 공짜!' },
       { en: 'Plastic bags cost a little extra – bring your own or say "봉투 필요 없어요".', ko: '봉투는 유료예요. "봉투 필요 없어요"라고 해도 돼요.' },
-      { en: 'Cards and mobile pay work everywhere; T-money can also pay for snacks.', ko: '카드·모바일 결제 가능, 티머니로도 결제할 수 있어요.' },
+      { en: 'Foreign cards, Apple Pay and Alipay+/WeChat Pay work at convenience stores; T-money and WOWPASS can also pay for snacks.', ko: '편의점에서는 해외 카드·애플페이·알리페이+/위챗페이가 되고, 티머니·와우패스로도 결제할 수 있어요.' },
     ],
     phrase: { hangul: '봉투 필요 없어요', roman: 'Bong-tu pil-yo eop-seo-yo', meaning: 'I don\'t need a bag' },
   },
@@ -566,7 +688,7 @@ export const CARDS: KnowledgeCard[] = [
     body: { en: 'Unmanned ice-cream shops, snack stores and late-night convenience stores have no staff – you scan and pay yourself at a kiosk.', ko: '무인 아이스크림 가게·과자점·심야 무인 편의점은 직원 없이 키오스크에서 직접 계산해요.' },
     tips: [
       { en: 'Entry: some doors open only after you tap a card or scan a QR code (adult check at night).', ko: '입장: 카드를 대거나 QR을 찍어야 문이 열리는 곳도 있어요 (밤에는 성인 인증).' },
-      { en: 'Pay: scan each barcode at the kiosk, then pay by card – many take no cash.', ko: '결제: 키오스크에 바코드를 하나씩 찍고 카드로 결제 – 현금이 안 되는 곳이 많아요.' },
+      { en: 'Pay: scan each barcode at the kiosk, then pay by card – many take no cash, and some decline foreign cards (a WOWPASS card works).', ko: '결제: 키오스크에 바코드를 하나씩 찍고 카드로 결제 – 현금이 안 되는 곳이 많고, 해외 카드를 거절하는 곳도 있어요(와우패스는 돼요).' },
       { en: 'Everything is on CCTV – always pay before leaving and keep the receipt.', ko: 'CCTV가 있어요 – 꼭 결제하고 나가고 영수증을 챙겨요.' },
     ],
   },

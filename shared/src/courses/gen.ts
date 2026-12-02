@@ -314,7 +314,7 @@ const BANK: Record<Kind, Q[]> = {
   ],
 };
 /** revision of the generated content (season-aware steps, guidebook cards for SIM/bus/subway/toilets/ordering) */
-const GEN_REV = 9;
+const GEN_REV = 10;
 
 const KIND_BG: Record<Kind, string> = {
   palace: 'palace', temple: 'temple', market: 'market', mountain: 'mountain', beach: 'beach', museum: 'museum', street: 'street', village: 'village',
@@ -489,6 +489,12 @@ export function buildMission(def: MissionDef, sortOrder: number): Course {
         ? ask('law', 'At the ferry terminal arrival hall, what do you need?', [ok('My passport and entry approval – same as at an airport', 'Yes. Ports are international borders too.', { manner: 3 }, 'passport'), no('Only my ferry ticket', 'The ticket isn\'t ID – immigration needs your passport.', { energy: -8 })], 'tr-ferry')
         : ask('law', 'Customs asks if you have fresh fruit or meat in your bag.', [ok('Declare it honestly – many fresh foods can\'t be brought in', 'Correct. Undeclared food can be fined.', { manner: 4 }, 'passport'), no('Say no and hope', 'The detector dog finds the sausage – fine!', { money: -100000 })], 'la-safety'),
       arrivalStep(def, hub, st),
+      // how to pay: transit fares need a transit card, then the overview of all ways to pay
+      ask('payment', 'Your first bus or subway ride. How do you pay the fare?', [
+        ok('Get a T-money or WOWPASS card and top it up with cash', 'Right – buses and the subway only take transit cards.', { manner: 2 }, 'tmoney'),
+        no('Just tap my foreign Visa card on the reader', 'Error beep! Foreign cards cannot be tapped on Korean buses or the subway yet – get a transit card.', { energy: -4 }),
+      ], 'pay-transit'),
+      learn('pay-overview'),
       // weather for the player's travel month: month note + cards, and a question for that season
       ...monthSteps(),
       ...(Object.keys(SEASON) as (keyof typeof SEASON)[]).map((k) => ({ ...SEASON[k].q(), months: SEASON_MONTHS[k] }) as Step),
@@ -531,10 +537,10 @@ export function buildMission(def: MissionDef, sortOrder: number): Course {
       const second = bank[(hash(`${def.id}|${s.key}`) + 1) % bank.length];
       if (bank.length > 1 && i % 2 === 1) steps.push(second(def.area));
     }
-    if (s.kiosk) steps.push(simulate('kiosk', 'money', `Café kiosk at ${s.en}`, 'Coffee break! The café only has a Korean kiosk – order an iced americano and a croffle to take away.', { menu: 'cafe', order: [{ id: 'americano', qty: 1, temp: 'ice', size: 'R' }, { id: 'croffle', qty: 1 }], dineIn: false, english: false }));
+    if (s.kiosk) steps.push(simulate('kiosk', 'money', `Café kiosk at ${s.en}`, 'Coffee break! The café only has a Korean kiosk – order an iced americano and a croffle to take away.', { menu: 'cafe', order: [{ id: 'americano', qty: 1, temp: 'ice', size: 'R' }, { id: 'croffle', qty: 1 }], dineIn: false, english: false }), learn('pay-shop'));
     if (def.extra === 'crosswalk' && i === 0) steps.push(simulate('crosswalk', 'transport', 'Crossing the streets', 'Read the pedestrian lights and countdowns on the way – cross or wait?', {}, 'tr-walk'));
     if (def.extra === 'recycle' && i === def.stops.length - 1) steps.push(simulate('recycle', 'etiquette', 'Recycling station', 'Sort everything from your day out into the right bins.', { trash: ['pet', 'can', 'chicken-meat', 'bones', 'peel', 'tissue', 'bag', 'box'] }, 'et-trash'));
-    if (def.extra === 'cashpay' && i === 1) steps.push(simulate('cashpay', 'money', 'Pay a cash-only stall', 'This little stall only takes cash. Pick the right notes and coins and check your change.', { shop: `${s.ko} 노점 Stall`, items: [{ name: '간식 Snack', price: 3000 }, { name: '음료 Drink', price: 2000 }], cashOnly: true }, 'mo-notes'));
+    if (def.extra === 'cashpay' && i === 1) steps.push(simulate('cashpay', 'money', 'Pay a cash-only stall', 'This little stall only takes cash. Pick the right notes and coins and check your change.', { shop: `${s.ko} 노점 Stall`, items: [{ name: '간식 Snack', price: 3000 }, { name: '음료 Drink', price: 2000 }], cashOnly: true }, 'mo-notes'), learn('pay-cash'));
     const items: EstItem[] = [];
     if (i > 0 && !s.bus && !s.move && !s.subway) {
       if (s.walk) items.push(est(s.walk, 'walk', `Walk to ${s.en}`, `${s.ko}까지 도보`));
@@ -566,6 +572,12 @@ export function buildMission(def: MissionDef, sortOrder: number): Course {
       ];
       if (f.tip) fsteps.push(talk('local', f.tip));
       fsteps.push(pick(mealQuiz(RESTAURANTS[`${def.id}-food`].kind ?? 'korean'), def.id + 'food')());
+      fsteps.push(
+        ask('payment', 'You pay by card. The terminal asks: KRW (₩) or your home currency?', [
+          ok('KRW – always pay in won', 'Right. Your own bank converts at a fair rate.', { manner: 2 }, 'exchange-rate'),
+          no('My home currency – easier to understand', 'That is DCC: about 3–8% extra through a poor exchange rate. Always choose KRW.', { money: -3000 }),
+        ], 'pay-dcc'),
+      );
       scenes.push({ id: `${def.id}-f1`, day: dayOf(i), bg: def.area === 'jeju' ? 'jejufood' : 'restaurant', photo: { ko: f.dishes.slice(0, 2).map((d) => d[0]).join(' '), en: f.dishes.slice(0, 2).map((d) => d[1]).join(' ') }, est: { items: [est(10, 'walk', 'Walk to the restaurant', '식당까지 도보')] }, title: tl(f.time, f.place[1], f.place[0]), location: { en: f.place[1], ko: f.place[0] }, steps: fsteps });
     }
     // 4 · lodging after the first day's places (player-made trips: after every day that has a night)
@@ -576,7 +588,14 @@ export function buildMission(def: MissionDef, sortOrder: number): Course {
     if (i === lastOfDay1 && def.nights > 0) {
       const lsteps: Step[] = [say(`Evening of day ${dayOf(i)}. You check into your ${st.en}.`)];
       if (st.checkin) lsteps.push(simulate('checkin', 'lodging', `${st.en[0].toUpperCase()}${st.en.slice(1)} self check-in`, 'Read the host\'s message, open the digital door lock, find your room and remember the house rules.', { code: String(1000 + (hash(def.id) % 9000)), room: `${2 + (hash(def.id) % 3)}0${1 + (hash(def.id + 'r') % 3)}`, checkout: '11:00' }));
-      lsteps.push(st.q(), learn(st.card));
+      lsteps.push(
+        st.q(),
+        learn(st.card),
+        ask('payment', 'Late at night you are hungry in your room – and you have no Korean phone number. Can you order delivery?', [
+          ok('Yes – some apps like Baemin take an overseas account and foreign cards, Apple Pay or Alipay', 'Dinner arrives at the door. Write the full Korean address with the room number!', { energy: 4 }, 'chicken'),
+          no('No – impossible without a Korean number', 'Some delivery apps now let visitors sign up with an overseas account and pay by foreign card.', {}),
+        ], 'pay-delivery'),
+      );
       scenes.push({ id: `${def.id}-l`, day: dayOf(i), est: { items: [est(20, 'move', `To your ${st.en}`, `${st.ko}까지 이동`, 1500), est(0, 'stay', `${st.en[0].toUpperCase()}${st.en.slice(1)}${STAY_COST[def.stay][1] ? ' (per person)' : ''}`, `${st.ko}${STAY_COST[def.stay][1] ? ' (1인)' : ''}`, STAY_COST[def.stay][0], STAY_COST[def.stay][1])] }, bg: def.stay === 'temple' ? (def.area === 'seoul' ? 'templestay' : 'haeinsa') : def.stay === 'jjimjilbang' ? 'jjimjilbang' : def.stay === 'hanok' ? 'hanbokroom' : def.stay === 'pension' ? 'pension' : 'street', title: { en: `Night at the ${st.en}`, ko: `${st.ko}에서 하룻밤` }, location: { en: st.en, ko: st.ko }, steps: lsteps });
     }
   });
@@ -598,8 +617,8 @@ export function buildMission(def: MissionDef, sortOrder: number): Course {
   // 6 · departure
   const dsteps: Step[] = [say(`Day ${def.days}. Time to head back to ${exit.en}.`)];
   if (def.extra === 'locker') dsteps.push(simulate('locker', 'lodging', 'Station locker', 'Store your suitcase for a last walk: pick the size, pay, keep the PIN and collect it later.', { bag: 'carryon' }));
-  if (def.extra === 'taxi') dsteps.push(simulate('taxi', 'transport', 'Taxi to the terminal', 'Call a taxi in the app – check the destination\'s Korean name and the plate number.', { dest: `${exit.ko} ${exit.en}`, addr: exit.ko, fare: 18000 }, 'tr-taxi'));
-  if (def.extra === 'kiosk') dsteps.push(simulate('kiosk', 'money', 'Café kiosk before departure', 'One last iced americano and a croffle – the café only has a Korean kiosk.', { menu: 'cafe', order: [{ id: 'americano', qty: 1, temp: 'ice', size: 'R' }, { id: 'croffle', qty: 1 }], dineIn: false, english: false }));
+  if (def.extra === 'taxi') dsteps.push(simulate('taxi', 'transport', 'Taxi to the terminal', 'Call a taxi in the app – check the destination\'s Korean name and the plate number.', { dest: `${exit.ko} ${exit.en}`, addr: exit.ko, fare: 18000 }, 'tr-taxi'), learn('pay-transport'));
+  if (def.extra === 'kiosk') dsteps.push(simulate('kiosk', 'money', 'Café kiosk before departure', 'One last iced americano and a croffle – the café only has a Korean kiosk.', { menu: 'cafe', order: [{ id: 'americano', qty: 1, temp: 'ice', size: 'R' }, { id: 'croffle', qty: 1 }], dineIn: false, english: false }), learn('pay-shop'));
   const hasTopic = (t: TopicId) => scenes.some((sc) => sc.steps.some((x) => (x.type === 'choice' || x.type === 'sim') && x.topic === t));
   if (!hasTopic('etiquette'))
     dsteps.push(ask('etiquette', 'On the subway escalator with your suitcase, what do you do?', [ok('Stand still, hold the rail, keep the suitcase in front of me', 'Safe for everyone.', { manner: 4 }, 'walk-right'), no('Run down with the suitcase bouncing', 'You nearly bump into someone – stand still and hold the rail.', { manner: -6 })], 'et-right'));
@@ -660,4 +679,4 @@ const AREA_NAME: Record<Area, [string, string]> = {
 };
 
 /** Used by the validator: topic ids every generated course covers by construction. */
-export const GEN_TOPICS: TopicId[] = ['transport', 'lodging', 'food', 'money', 'etiquette', 'law', 'weather', 'medical'];
+export const GEN_TOPICS: TopicId[] = ['transport', 'lodging', 'food', 'money', 'etiquette', 'law', 'weather', 'medical', 'payment'];

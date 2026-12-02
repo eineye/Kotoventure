@@ -30,7 +30,7 @@ export const jejuAdventure: Course = {
   coverBg: 'mountain',
   access: 'base',
   isPublished: true,
-  version: 5,
+  version: 6,
   sortOrder: 4,
   scenes: [
     {
@@ -41,6 +41,7 @@ export const jejuAdventure: Course = {
         say('You land on Jeju, a volcanic island and UNESCO natural heritage site. Palm trees and black lava stones everywhere!'),
         talk('guide', 'Look – the stone grandfathers! They are dol hareubang, guardians of Jeju.'),
         simulate('exchange', 'money', 'Exchange at Jeju Airport', 'Change a little money for the village markets and fuel for the trip – most places on Jeju take cards, but small shops and haenyeo kitchens like cash.', { venue: 'airport', targetKRW: 100000 }, 'mo-exchange'),
+        learn('pay-overview'),
         say('Rental car companies run shuttle buses from the airport to a big rental-car centre.', { parties: ['couple', 'friends', 'group'] }),
         say('Travelling solo, you think about renting a small car – or using Jeju\'s express buses.', { parties: ['solo'] }),
         ask('transport', 'At the rental counter, which documents do you need?', [
@@ -116,6 +117,7 @@ export const jejuAdventure: Course = {
           no('Yes, the sea is free', 'These waters are the haenyeo\'s fishing grounds, so taking seafood is illegal and fined. Buying from them supports their UNESCO-listed culture!', { manner: -12, money: -100000 }),
         ]),
         simulate('cashpay', 'money', 'Buy from the haenyeo', 'The haenyeo sell their fresh catch on the rocks – cash only. Pay for a plate of sea urchin and conch.', { shop: '해녀의 집 Haenyeo seafood stand', items: [{ name: '성게·소라 한 접시 Sea urchin & conch plate', price: 20000 }, { name: '소주 Soju (to share)', price: 5000 }], cashOnly: true }),
+        learn('pay-cash'),
         ask('etiquette', 'You want a portrait of a haenyeo grandmother.', [
           ok('Ask politely first and accept a "no"', 'She agrees, smiling.', { manner: 6 }, 'camera'),
           no('Zoom in from behind a rock', 'Taking photos of people secretly is a big problem in Korea.', { manner: -10 }),

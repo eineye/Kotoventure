@@ -7,7 +7,7 @@
 /** Localised text. `en` is required, other languages (ko, ja, zh, ...) can be added from the admin. */
 export type L = { en: string } & Record<string, string>;
 
-/** The 8 survival topics that every mission must cover. */
+/** The 9 survival topics that every mission must cover. */
 export type TopicId =
   | 'transport'
   | 'lodging'
@@ -16,7 +16,8 @@ export type TopicId =
   | 'etiquette'
   | 'law'
   | 'weather'
-  | 'medical';
+  | 'medical'
+  | 'payment';
 
 export type PartyType = 'solo' | 'couple' | 'friends' | 'group';
 

@@ -36,7 +36,7 @@ export const seoulClassic: Course = {
   coverBg: 'palace',
   access: 'base',
   isPublished: true,
-  version: 9,
+  version: 10,
   sortOrder: 1,
   scenes: [
     {
@@ -59,6 +59,7 @@ export const seoulClassic: Course = {
         event('weather', 'Welcome weather', 'The arrival screen shows today\'s weather. Korea has four distinct seasons – and they\'ve been getting more extreme lately.', undefined, 'seasons'),
         learn('we-seasons'),
         simulate('exchange', 'money', 'Airport exchange counter', 'You need some won for the T-money card and street food. Read the rate board for your currency, decide how much to change at the (expensive) airport counter, count the cash and get to know every Korean note and coin.', { venue: 'airport', targetKRW: 100000 }, 'mo-exchange'),
+        learn('pay-overview'),
         learn('mo-notes'),
         {
           ...simulate('arrival', 'transport', 'Into Seoul with a big suitcase', '', {
@@ -79,6 +80,7 @@ export const seoulClassic: Course = {
         } as Step,
         say('For a group this size, everyone needs their own T-money card – one card can\'t pay for several people on the subway.', { parties: ['group'] }),
         simulate('tmoney', 'transport', 'T-money: buy, top up, tap', 'Buy a T-money card at the convenience store, top it up with cash at the station machine, then get through the ticket gates like a local.', { buyCard: true }, 'tr-tmoney'),
+        learn('pay-transit'),
       ],
     },
     {
@@ -111,8 +113,8 @@ export const seoulClassic: Course = {
       steps: [
         say('Airport limousine buses leave from the arrivals floor (1F). Route 6015 goes to Myeongdong and stops near the big hotels.'),
         ask('transport', 'How do you buy the ticket?', [
-          ok('At the ticket counter or kiosk in the arrivals hall – or tap a T-money/credit card on board', 'Right. Tell the staff "명동" (Myeongdong) and check the stop number on the ticket.', { manner: 3 }, 'bus'),
-          no('Pay the driver in US dollars', 'Drivers only take Korean cards or won. Buy a ticket at the counter first.', { energy: -4 }),
+          ok('At the ticket counter or kiosk in the arrivals hall (foreign cards OK) – or tap a T-money card on board', 'Right. Tell the staff "명동" (Myeongdong) and check the stop number on the ticket.', { manner: 3 }, 'bus'),
+          no('Pay the driver in US dollars', 'Drivers take no dollars and no foreign cards on board. Buy a ticket at the counter first, or tap a T-money card.', { energy: -4 }),
         ], 'tr-airbus'),
         ask('etiquette', 'The driver opens the luggage hold. What do you do with your suitcase?', [
           ok('Put it in the hold and keep the luggage tag – take valuables and my passport on board', 'Perfect. The tag proves the bag is yours at your stop.', { manner: 4 }, 'bus'),
@@ -155,6 +157,7 @@ export const seoulClassic: Course = {
         { ...say('You charge your phone – wait, your plug doesn\'t fit! Korean sockets are 220 V with two round pins (Type C/F). You borrow an adapter from the front desk.'), home: 'plug' } as Step,
         say('Myeongdong\'s street food stalls open in the afternoon: tteokbokki, egg bread, grilled cheese lobster, hotteok…'),
         simulate('cashpay', 'money', 'Street-food stall: pay in cash', 'The stall only takes cash. Pick the right notes and coins from your wallet for a cup of tteokbokki and an egg bread – and check your change.', { shop: '명동 노점 Myeongdong street stall', items: [{ name: '떡볶이 Tteokbokki cup', price: 5000 }, { name: '계란빵 Egg bread', price: 2500 }], cashOnly: true }),
+        learn('pay-cash'),
         learn('fo-street'),
         ask('weather', 'Your weather app warns of heavy showers on WEDNESDAY afternoon. The convenience store sells compact umbrellas for ₩6,000.', [
           flag(ok('Buy one now – it fits in my bag', 'Prepared for sudden downpours.', { money: -6000 }, 'umbrella'), 'umbrella'),
@@ -200,6 +203,7 @@ export const seoulClassic: Course = {
           ok('Take the bill to the counter near the exit and pay by card – no tip', 'Correct. Tipping isn\'t part of Korean culture.', { money: -45000 }, 'phone-pay'),
           no('Leave 15% tip on the table', 'The staff may run after you to return it!', { money: -52000 }),
         ], 'mo-card'),
+        ask('payment', 'The card terminal asks: pay in KRW (₩) or in your home currency?', [ok('KRW – always pay in won', 'Right. Your own bank converts at a fair rate.', { manner: 2 }, 'exchange-rate'), no('My home currency – easier to understand', 'That is DCC: about 3–8% extra through a poor exchange rate. Always choose KRW.', { money: -3000 })], 'pay-dcc'),
       ],
     },
     {
@@ -218,6 +222,7 @@ export const seoulClassic: Course = {
         ], 'et-quiet'),
         say('It\'s 00:30 and the subway has stopped. Time to call a taxi with an app.'),
         simulate('taxi', 'transport', 'Call a taxi with an app', 'Set your hotel as the destination (check the Korean address!), choose the ride type, find your car by its plate and get home safely.', { dest: '명동 호텔 Myeongdong Hotel', addr: '서울 중구 명동길 14', night: true, fare: 9000 }, 'tr-taxi'),
+        learn('pay-transport'),
       ],
     },
     {
@@ -356,6 +361,7 @@ export const seoulClassic: Course = {
           no('Squeeze in next to a friend in the middle of the line', 'Queues are taken seriously in Korea and people call staff. Join the back – lines move fast!', { manner: -10 }),
         ]),
         simulate('kiosk', 'money', 'Café kiosk – Korean only', 'This café has only a Korean kiosk and people are queueing behind you. Order exactly what you want and pay by card – fast!', { menu: 'cafe', order: [{ id: 'americano', qty: 1, temp: 'ice', size: 'R' }, { id: 'croffle', qty: 1 }], dineIn: true, english: false }, 'fo-solo'),
+        learn('pay-shop'),
         ask('etiquette', 'You finished your iced americano. At the return station there are separate bins.', [
           ok('Pour leftover ice/liquid in the sink, put the cup and straw in recycling', 'Exactly how Koreans do it.', { manner: 6 }, 'trash-bins'),
           no('Throw the full cup into general waste', 'The staff sigh – liquids in bins make a mess.', { manner: -6 }),
