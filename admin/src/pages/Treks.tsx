@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { AREAS, TREK_MAX_PHOTOS, TREK_POINT_ICON, fmtTrekTime, tr, type Area, type Trek, type TrekPoint, type TrekPointKind, type TrekStatus } from '@kotoventure/shared';
+import { AREAS, KOREA_OUTLINE, JEJU, projectKorea, TREK_MAX_PHOTOS, TREK_POINT_ICON, fmtTrekTime, tr, type Area, type Trek, type TrekPoint, type TrekPointKind, type TrekStatus } from '@kotoventure/shared';
 import { useContent } from '../App';
 import { repo } from '../repo';
+import { geocodeKorea, type GeoHit } from '../geocode';
 import { Field, LText, Modal, Num, Select, slug } from '../ui';
 import { MAX_SIDE, MAX_STORED_KB, MAX_UPLOAD_MB, compress, dropped, moveToStorage, photoNote, photoUrl } from '../photo';
 
@@ -109,6 +110,30 @@ function TrekModal({ init, isNew, onClose }: { init: Trek; isNew: boolean; onClo
   const [t, setT] = useState(init);
   const [busy, setBusy] = useState(false);
   const [uploaded, setUploaded] = useState<string[]>([]);
+  // map position from the address (no need to type latitude/longitude)
+  const [geo, setGeo] = useState<{ busy?: boolean; hit?: GeoHit; err?: string; addr?: string }>({});
+  const locate = async (addr = t.addressKo): Promise<GeoHit | null> => {
+    if (!addr.trim()) {
+      setGeo({ err: '먼저 정확한 주소(한글)를 입력하세요.' });
+      return null;
+    }
+    setGeo({ busy: true });
+    try {
+      const hit = await geocodeKorea(addr, [t.startSearch, t.endSearch]);
+      if (!hit) {
+        setGeo({ err: '주소로 위치를 찾지 못했어요. 주소를 시·군·읍·면까지 정확히 쓰거나, 위도·경도를 직접 입력하세요.', addr });
+        return null;
+      }
+      setT((x) => ({ ...x, lat: hit.lat, lng: hit.lng }));
+      setGeo({ hit, addr });
+      return hit;
+    } catch (e: any) {
+      setGeo({ err: `위치 검색에 실패했어요 (${e.message}). 잠시 후 다시 시도하거나 위도·경도를 직접 입력하세요.`, addr });
+      return null;
+    }
+  };
+  /** the address changed since the position was set (or it was never set) */
+  const stale = !!t.addressKo.trim() && (geo.addr ? geo.addr !== t.addressKo : isNew || t.addressKo !== init.addressKo || (t.lat === 36.5 && t.lng === 127.8));
   /** close without saving: delete photos uploaded in this edit */
   const cancel = () => {
     void repo.removePhotos(dropped(uploaded.map((src) => ({ src })), init.photos));
@@ -144,7 +169,14 @@ function TrekModal({ init, isNew, onClose }: { init: Trek; isNew: boolean; onClo
     if (!t.id || !t.title.en || !t.title.ko) return alert('ID와 제목(영어·한국어)은 필수입니다.');
     if (!t.addressKo || !t.startSearch) return alert('주소와 출발지 지도 검색어는 필수입니다.');
     if (t.points.length < 2 || t.points.some((p) => !p.name.ko)) return alert('지점은 2곳 이상, 각 지점의 한국어 이름이 필요합니다.');
-    if (await act('코스 저장', () => repo.saveTrek(t))) {
+    // new or changed address: find its map position automatically
+    let toSave = t;
+    if (stale) {
+      const hit = await locate();
+      if (hit) toSave = { ...t, lat: hit.lat, lng: hit.lng };
+      else if (!confirm('주소로 지도 위치를 찾지 못했어요. 지금 입력된 위도·경도로 저장할까요?')) return;
+    }
+    if (await act('코스 저장', () => repo.saveTrek(toSave))) {
       void repo.removePhotos([...dropped(init.photos, t.photos), ...dropped(uploaded.map((src) => ({ src })), t.photos)]);
       onClose();
     }
@@ -212,12 +244,47 @@ function TrekModal({ init, isNew, onClose }: { init: Trek; isNew: boolean; onClo
         <Field label="도착지 지도 검색어 (선택)">
           <input value={t.endSearch ?? ''} onChange={(e) => set({ endSearch: e.target.value || undefined })} placeholder="꾸지나무골해수욕장" />
         </Field>
-        <Field label="한국 지도 위치 – 위도" hint="네이버지도에서 장소를 우클릭 → 좌표 복사 (예: 36.96)">
-          <input type="number" step="0.01" value={t.lat} onChange={(e) => set({ lat: Number(e.target.value) })} />
-        </Field>
-        <Field label="한국 지도 위치 – 경도" hint="예: 126.27">
-          <input type="number" step="0.01" value={t.lng} onChange={(e) => set({ lng: Number(e.target.value) })} />
-        </Field>
+      </div>
+      <div className="row" style={{ alignItems: 'flex-start', gap: 16, margin: '8px 0 4px' }}>
+        <MiniKorea lat={t.lat} lng={t.lng} />
+        <div style={{ flex: 1 }}>
+          <b>📍 지도 위치</b>
+          <p className="hint" style={{ margin: '4px 0 8px' }}>
+            위도·경도를 몰라도 돼요. 위의 <b>정확한 주소(한글)</b>로 위치를 자동으로 찾아요 (저장할 때 주소가 바뀌었으면 자동 실행).
+          </p>
+          <button type="button" className="ghost small" disabled={geo.busy} onClick={() => void locate()} data-testid="trek-geocode">
+            {geo.busy ? '찾는 중…' : '📍 주소로 위치 찾기'}
+          </button>
+          {geo.hit && (
+            <p className="small" data-testid="trek-geocode-ok" style={{ margin: '6px 0 0' }}>
+              ✅ {geo.hit.approx ? <span className="tag warn">근처 위치</span> : null} {geo.hit.label}
+              <br />
+              <span className="dim">
+                검색어 「{geo.hit.query}」 → {geo.hit.lat}, {geo.hit.lng} ·{' '}
+                <a href={`https://www.openstreetmap.org/?mlat=${geo.hit.lat}&mlon=${geo.hit.lng}#map=14/${geo.hit.lat}/${geo.hit.lng}`} target="_blank" rel="noreferrer">
+                  지도에서 확인
+                </a>
+              </span>
+            </p>
+          )}
+          {geo.err && (
+            <p className="small red" data-testid="trek-geocode-err" style={{ margin: '6px 0 0' }}>
+              {geo.err}
+            </p>
+          )}
+          {!geo.hit && !geo.err && stale && <p className="small dim" style={{ margin: '6px 0 0' }}>주소가 바뀌었어요 – 저장할 때 위치를 새로 찾아요.</p>}
+          <details style={{ marginTop: 8 }}>
+            <summary className="small dim">위도·경도 직접 입력 (선택)</summary>
+            <div className="grid2">
+              <Field label="위도" hint="예: 36.96">
+                <input type="number" step="any" value={t.lat} onChange={(e) => { set({ lat: Number(e.target.value) }); setGeo({ addr: t.addressKo }); }} />
+              </Field>
+              <Field label="경도" hint="예: 126.27">
+                <input type="number" step="any" value={t.lng} onChange={(e) => { set({ lng: Number(e.target.value) }); setGeo({ addr: t.addressKo }); }} />
+              </Field>
+            </div>
+          </details>
+        </div>
       </div>
 
       <h3>3. 코스 지점 (순서대로 – 앱에서 약도와 체크리스트로 나와요)</h3>
@@ -324,5 +391,24 @@ function TrekModal({ init, isNew, onClose }: { init: Trek; isNew: boolean; onClo
         저장
       </button>
     </Modal>
+  );
+}
+
+/** small map of Korea with the trek's pin, to check the position at a glance */
+function MiniKorea({ lat, lng }: { lat: number; lng: number }) {
+  const W = 100;
+  const H = 150;
+  const pr = (x: number, y: number) => projectKorea(x, y, W, H);
+  const pts = KOREA_OUTLINE.map(([x, y]) => pr(x, y));
+  const jc = pr(JEJU.lng, JEJU.lat);
+  const je = pr(JEJU.lng + JEJU.rx, JEJU.lat - JEJU.ry);
+  const p = pr(lng, lat);
+  return (
+    <svg width={90} height={135} viewBox={`0 0 ${W} ${H}`} data-testid="trek-minimap" style={{ flex: 'none' }}>
+      <rect x="0" y="0" width={W} height={H} rx="8" fill="#CFE3DF" />
+      <polygon points={pts.map((q) => `${q.x},${q.y}`).join(' ')} fill="#F1E6CD" stroke="#C9B48B" strokeWidth="0.6" />
+      <ellipse cx={jc.x} cy={jc.y} rx={Math.abs(je.x - jc.x)} ry={Math.abs(je.y - jc.y)} fill="#F1E6CD" stroke="#C9B48B" strokeWidth="0.6" />
+      <circle cx={p.x} cy={p.y} r="4.5" fill="#E63946" stroke="#FFF" strokeWidth="1.5" />
+    </svg>
   );
 }
