@@ -12,6 +12,17 @@ export interface TrekPoint {
   name: L;
   kind: TrekPointKind;
   note?: L;
+  /** map position of this point (found from its name in the admin; optional) */
+  lat?: number;
+  lng?: number;
+}
+
+/** distance in km between two positions */
+export function kmBetween(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+  const r = Math.PI / 180;
+  const x = (b.lng - a.lng) * r * Math.cos(((a.lat + b.lat) / 2) * r);
+  const y = (b.lat - a.lat) * r;
+  return Math.sqrt(x * x + y * y) * 6371;
 }
 
 export interface TrekPhoto {

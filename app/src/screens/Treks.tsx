@@ -4,7 +4,7 @@ import { AREAS, TREK_POINT_ICON, fmtTrekTime, tr, type Trek, type TrekPhoto } fr
 import { Text } from '../ui/Text';
 import { useStore } from '../data/store';
 import { getJSON, setJSON } from '../data/storage';
-import { KoreaPin, TrekRoute } from '../ui/TrekMap';
+import { KoreaPin, TrekRoute, pointPositions } from '../ui/TrekMap';
 import { Btn, H, P, Panel } from '../ui/kit';
 import { C, R, shadow } from '../ui/theme';
 
@@ -45,6 +45,9 @@ function Credit({ ko }: { ko: boolean }) {
 const DIFF = { 1: ['쉬움', 'Easy'], 2: ['보통', 'Moderate'], 3: ['어려움', 'Hard'] } as const;
 const openMap = (which: 'naver' | 'kakao', q: string) =>
   Linking.openURL(which === 'naver' ? `https://map.naver.com/p/search/${encodeURIComponent(q)}` : `https://map.kakao.com/link/search/${encodeURIComponent(q)}`).catch(() => {});
+
+/** a point on Kakao Map at its exact position (works in the browser and the Kakao Map app) */
+const openPoint = (name: string, lat: number, lng: number) => Linking.openURL(`https://map.kakao.com/link/map/${encodeURIComponent(name)},${lat},${lng}`).catch(() => {});
 
 /** List of hidden-gem treks. */
 export function TrekList({ onBack, onOpen }: { onBack: () => void; onOpen: (id: string) => void }) {
@@ -166,7 +169,15 @@ export function TrekDetail({ id, onBack }: { id: string; onBack: () => void }) {
             <View style={{ marginTop: 8, alignItems: 'center' }}>
               <TrekRoute trek={t} lang={lang} width={mapW} done={done} />
             </View>
-            <Text style={{ fontSize: 10, color: C.inkSoft, marginTop: 4 }}>{ko ? '* 간단한 코스 약도예요 (실제 거리·방향과 다를 수 있어요).' : '* Simplified sketch – not to scale.'}</Text>
+            <Text style={{ fontSize: 10, color: C.inkSoft, marginTop: 4 }}>
+              {pointPositions(t)
+                ? ko
+                  ? '* 지점의 실제 위치로 그린 지도예요 (점선 원은 위치를 몰라 앞뒤 지점 사이에 둔 지점). 길은 실제 산책로와 다를 수 있어요.'
+                  : '* Drawn from the real positions of the points (dashed circles: position estimated). The line is not the exact path.'
+                : ko
+                  ? '* 간단한 코스 약도예요 (실제 거리·방향과 다를 수 있어요).'
+                  : '* Simplified sketch – not to scale.'}
+            </Text>
           </Panel>
 
           <Panel>
@@ -207,6 +218,9 @@ export function TrekDetail({ id, onBack }: { id: string; onBack: () => void }) {
                     </Text>
                     {pt.note && <Text style={{ fontSize: 12, color: C.inkSoft }}>{tr(pt.note, lang)}</Text>}
                   </View>
+                  {pt.lat != null && pt.lng != null && (
+                    <MapBtn testID={`trek-point-map-${i}`} label={`🗺️ ${ko ? '지도' : 'Map'}`} bg="#FEE500" color="#3A1D1D" onPress={() => openPoint(pt.name.ko ?? pt.name.en, pt.lat!, pt.lng!)} />
+                  )}
                 </Pressable>
               );
             })}

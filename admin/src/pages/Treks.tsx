@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { AREAS, KOREA_OUTLINE, JEJU, projectKorea, TREK_MAX_PHOTOS, TREK_POINT_ICON, fmtTrekTime, tr, type Area, type Trek, type TrekPoint, type TrekPointKind, type TrekStatus } from '@kotoventure/shared';
 import { useContent } from '../App';
 import { repo } from '../repo';
-import { geocodeKorea, type GeoHit } from '../geocode';
+import { geocodeKorea, geocodePoint, type GeoHit } from '../geocode';
 import { Field, LText, Modal, Num, Select, slug } from '../ui';
 import { MAX_SIDE, MAX_STORED_KB, MAX_UPLOAD_MB, compress, dropped, moveToStorage, photoNote, photoUrl } from '../photo';
 
@@ -141,6 +141,33 @@ function TrekModal({ init, isNew, onClose }: { init: Trek; isNew: boolean; onClo
   };
   const set = (p: Partial<Trek>) => setT((x) => ({ ...x, ...p }));
   const setPoint = (i: number, p: Partial<TrekPoint>) => set({ points: t.points.map((x, k) => (k === i ? { ...x, ...p } : x)) });
+  // map position of each point, found from its Korean name near the start
+  const [pointGeo, setPointGeo] = useState<Record<number, 'busy' | 'miss'>>({});
+  const locatePoint = async (i: number, from: Trek = t): Promise<TrekPoint> => {
+    const pt = from.points[i];
+    setPointGeo((g) => ({ ...g, [i]: 'busy' }));
+    try {
+      const hit = await geocodePoint(pt.name.ko ?? '', from.addressKo, from);
+      setPointGeo((g) => {
+        const n = { ...g };
+        if (hit) delete n[i];
+        else n[i] = 'miss';
+        return n;
+      });
+      const next: TrekPoint = hit ? { ...pt, lat: hit.lat, lng: hit.lng } : pt;
+      if (hit) setT((x) => ({ ...x, points: x.points.map((y, k) => (k === i ? { ...y, lat: hit.lat, lng: hit.lng } : y)) }));
+      return next;
+    } catch {
+      setPointGeo((g) => ({ ...g, [i]: 'miss' }));
+      return pt;
+    }
+  };
+  const locateAllPoints = async (from: Trek = t): Promise<TrekPoint[]> => {
+    const out: TrekPoint[] = [];
+    for (let i = 0; i < from.points.length; i++) out.push(from.points[i].lat != null || !from.points[i].name.ko ? from.points[i] : await locatePoint(i, from));
+    return out;
+  };
+  const missingPoints = t.points.filter((p) => p.lat == null && p.name.ko).length;
   const move = <T,>(arr: T[], i: number, d: number) => {
     const j = i + d;
     if (j < 0 || j >= arr.length) return arr;
@@ -176,6 +203,8 @@ function TrekModal({ init, isNew, onClose }: { init: Trek; isNew: boolean; onClo
       if (hit) toSave = { ...t, lat: hit.lat, lng: hit.lng };
       else if (!confirm('주소로 지도 위치를 찾지 못했어요. 지금 입력된 위도·경도로 저장할까요?')) return;
     }
+    // points without a map position: look them up too (best effort – points not found just have no pin)
+    if (toSave.points.some((p) => p.lat == null && p.name.ko)) toSave = { ...toSave, points: await locateAllPoints(toSave) };
     if (await act('코스 저장', () => repo.saveTrek(toSave))) {
       void repo.removePhotos([...dropped(init.photos, t.photos), ...dropped(uploaded.map((src) => ({ src })), t.photos)]);
       onClose();
@@ -298,9 +327,25 @@ function TrekModal({ init, isNew, onClose }: { init: Trek; isNew: boolean; onClo
               </option>
             ))}
           </select>
-          <input style={{ flex: 2 }} value={p.name.ko ?? ''} placeholder="지점 이름 (한국어)" onChange={(e) => setPoint(i, { name: { ...p.name, ko: e.target.value } })} />
+          <input style={{ flex: 2 }} value={p.name.ko ?? ''} placeholder="지점 이름 (한국어)" onChange={(e) => setPoint(i, { name: { ...p.name, ko: e.target.value }, lat: undefined, lng: undefined })} />
           <input style={{ flex: 2 }} value={p.name.en} placeholder="English name" onChange={(e) => setPoint(i, { name: { ...p.name, en: e.target.value } })} />
           <input style={{ flex: 2 }} value={p.note?.ko ?? ''} placeholder="메모 (선택)" onChange={(e) => setPoint(i, { note: e.target.value ? { en: p.note?.en ?? '', ko: e.target.value } : undefined })} />
+          <button
+            type="button"
+            className={p.lat != null ? 'link' : 'ghost small'}
+            data-testid={`trek-point-geo-${i}`}
+            disabled={pointGeo[i] === 'busy' || !p.name.ko}
+            title={p.lat != null ? `${p.lat}, ${p.lng} – 다시 찾기` : '지점 이름으로 지도 위치 찾기'}
+            onClick={() => void locatePoint(i)}
+            style={{ whiteSpace: 'nowrap', color: pointGeo[i] === 'miss' ? 'var(--red)' : undefined }}
+          >
+            {pointGeo[i] === 'busy' ? '…' : p.lat != null ? '📍✓' : pointGeo[i] === 'miss' ? '📍 못 찾음' : '📍 위치'}
+          </button>
+          {p.lat != null && (
+            <a className="small" href={`https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lng}#map=16/${p.lat}/${p.lng}`} target="_blank" rel="noreferrer" title="지도에서 확인">
+              🗺️
+            </a>
+          )}
           <button type="button" className="link" onClick={() => set({ points: move(t.points, i, -1) })}>
             ↑
           </button>
@@ -323,6 +368,12 @@ function TrekModal({ init, isNew, onClose }: { init: Trek; isNew: boolean; onClo
       >
         + 지점 추가 (도착 앞에)
       </button>
+      {missingPoints > 0 && (
+        <button type="button" className="ghost small" style={{ marginLeft: 8 }} data-testid="trek-points-geo" onClick={() => void locateAllPoints()}>
+          📍 위치 없는 지점 {missingPoints}곳 모두 찾기
+        </button>
+      )}
+      <p className="hint">지점 위치는 지점 이름(한국어)으로 출발지 근처({20}km 안)에서 찾아요. 저장할 때 위치 없는 지점도 자동으로 찾고, 못 찾은 지점은 앱 약도에서 앞뒤 지점 사이에 표시돼요. 이름을 고치면 위치를 다시 찾아요.</p>
       <p className="dim" style={{ fontSize: 12 }}>
         미리보기: {t.points.map((p) => `${TREK_POINT_ICON[p.kind]} ${p.name.ko || '?'}`).join(' → ')}
       </p>

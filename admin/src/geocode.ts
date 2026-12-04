@@ -1,3 +1,4 @@
+import { kmBetween } from '@kotoventure/shared';
 /**
  * Address → latitude/longitude, so the admin only types the Korean address.
  * Uses OpenStreetMap Nominatim (free, no key, allows browser requests). Korean addresses are
@@ -14,6 +15,7 @@ export interface GeoHit {
   /** true when only a shorter part of the address was found */
   approx: boolean;
 }
+
 
 const inKorea = (lat: number, lng: number) => lat > 33 && lat < 38.7 && lng > 124.5 && lng < 131.9;
 const round = (n: number) => Math.round(n * 100000) / 100000;
@@ -44,6 +46,27 @@ export async function geocodeKorea(address: string, extra: (string | undefined)[
     const hit = await search(q);
     if (hit) return { ...hit, query: q, approx: q !== words.join(' ') };
     await wait(1100); // Nominatim allows about one request per second
+  }
+  return null;
+}
+
+/**
+ * A trek point by its name, near the trek's start: "<city/county/town of the address> <name>",
+ * then shorter forms. Results farther than `maxKm` from the start are wrong matches (same name
+ * elsewhere) and are skipped.
+ */
+export async function geocodePoint(name: string, address: string, near: { lat: number; lng: number }, maxKm = 20): Promise<GeoHit | null> {
+  const clean = name.replace(/\(.*?\)/g, '').trim();
+  if (!clean) return null;
+  const words = address.trim().split(/\s+/).filter(Boolean);
+  const tries = [words.slice(0, 3).join(' '), words.slice(0, 2).join(' '), ''].map((pre) => `${pre} ${clean}`.trim());
+  const seen = new Set<string>();
+  for (const q of tries) {
+    if (seen.has(q)) continue;
+    seen.add(q);
+    const hit = await search(q);
+    if (hit && kmBetween(hit, near) <= maxKm) return { ...hit, query: q, approx: false };
+    await wait(1100);
   }
   return null;
 }

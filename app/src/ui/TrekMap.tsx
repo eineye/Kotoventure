@@ -73,8 +73,106 @@ export function KoreaPin({ trek, size = 120, lang = 'en' }: { trek: Trek; size?:
   );
 }
 
-/** Route sketch: checkpoints in order along a trail (not to scale). */
+/** Map positions of the points: points without one sit between their neighbours that have one. */
+export function pointPositions(trek: Trek): { lat: number; lng: number; known: boolean }[] | null {
+  const known = trek.points.map((p, i) => (p.lat != null && p.lng != null ? i : -1)).filter((i) => i >= 0);
+  if (known.length < 2) return null;
+  return trek.points.map((p, i) => {
+    if (p.lat != null && p.lng != null) return { lat: p.lat, lng: p.lng, known: true };
+    const a = [...known].reverse().find((k) => k < i);
+    const b = known.find((k) => k > i);
+    const A = a != null ? trek.points[a] : null;
+    const B = b != null ? trek.points[b] : null;
+    if (A && B) {
+      const f = (i - a!) / (b! - a!);
+      return { lat: A.lat! + (B.lat! - A.lat!) * f, lng: A.lng! + (B.lng! - A.lng!) * f, known: false };
+    }
+    const Q = (A ?? B)!;
+    return { lat: Q.lat!, lng: Q.lng!, known: false };
+  });
+}
+
+/** Course map drawn to scale from the points' positions (north up), with a scale bar. */
+function TrekScaleMap({ trek, lang, width, done, pos }: { trek: Trek; lang: string; width: number; done: number[]; pos: { lat: number; lng: number; known: boolean }[] }) {
+  const W = 300;
+  const pad = 30;
+  const lat0 = pos.reduce((a, q) => a + q.lat, 0) / pos.length;
+  const k = Math.cos((lat0 * Math.PI) / 180);
+  const xs = pos.map((q) => q.lng * k);
+  const ys = pos.map((q) => -q.lat);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  const spanX = Math.max(maxX - minX, 1e-4);
+  const spanY = Math.max(maxY - minY, 1e-4);
+  // keep the map between wide and tall; scale so the route fills it
+  const H = Math.round(Math.min(Math.max((W - 2 * pad) * (spanY / spanX) + 2 * pad, 170), 380));
+  const sc = Math.min((W - 2 * pad) / spanX, (H - 2 * pad - 14) / spanY);
+  const ox = (W - spanX * sc) / 2;
+  const oy = (H - 14 - spanY * sc) / 2;
+  const pts = pos.map((_, i) => ({ x: ox + (xs[i] - minX) * sc, y: oy + (ys[i] - minY) * sc }));
+  let d = `M${pts[0].x} ${pts[0].y}`;
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1];
+    const b = pts[i];
+    const mx = (a.x + b.x) / 2 + (b.y - a.y) * 0.12;
+    const my = (a.y + b.y) / 2 - (b.x - a.x) * 0.12;
+    d += ` Q${mx} ${my} ${b.x} ${b.y}`;
+  }
+  // scale bar: a round distance close to a quarter of the width
+  const kmPerUnit = 111.32; // km per degree of latitude (x is already corrected)
+  const kmW = ((W - 2 * pad) / sc) * kmPerUnit;
+  const nice = [0.1, 0.2, 0.25, 0.5, 1, 2, 2.5, 5, 10, 20].find((v) => v >= kmW / 4) ?? 20;
+  const barPx = (nice / kmPerUnit) * sc;
+  const ko = lang === 'ko';
+  return (
+    <Svg width={width} height={(width * H) / W} viewBox={`0 0 ${W} ${H}`}>
+      <Rect x="0" y="0" width={W} height={H} rx="10" fill="#EEF2E2" />
+      {Array.from({ length: 6 }).map((_, i) => (
+        <Path key={i} d={`M0 ${((i + 1) * H) / 7} H${W}`} stroke="#E2E8D3" strokeWidth="0.8" />
+      ))}
+      {Array.from({ length: 5 }).map((_, i) => (
+        <Path key={`v${i}`} d={`M${((i + 1) * W) / 6} 0 V${H}`} stroke="#E2E8D3" strokeWidth="0.8" />
+      ))}
+      <Path d={d} stroke="#FBF6EA" strokeWidth="7" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <Path d={d} stroke="#B5651D" strokeWidth="3" strokeDasharray="6 4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      {trek.points.map((pt, i) => {
+        const q = pts[i];
+        const isDone = done.includes(i);
+        const edge = pt.kind === 'start' || pt.kind === 'end';
+        // name beside the circle, on the side with more room
+        const right = q.x < W * 0.55;
+        return (
+          <G key={i}>
+            <Circle cx={q.x} cy={q.y} r={edge ? 10 : 8.5} fill={isDone ? '#2F855A' : edge ? '#E5383B' : '#FFFDF7'} stroke={isDone ? '#2F855A' : '#5A4636'} strokeWidth="1.6" strokeDasharray={pos[i].known ? undefined : '2 2'} />
+            <T x={q.x} y={q.y + 3.5} fontSize="9" fontWeight="900" fill={isDone || edge ? '#FFF' : '#5A4636'} textAnchor="middle">
+              {isDone ? '✓' : String(i + 1)}
+            </T>
+            <T x={right ? q.x + 13 : q.x - 13} y={q.y + 3} fontSize="8.5" fontWeight="700" fill="#33302B" textAnchor={right ? 'start' : 'end'}>
+              {`${TREK_POINT_ICON[pt.kind]} ${cut(tr(pt.name, lang).replace(/ \(.*\)$/, ''), 12)}`}
+            </T>
+          </G>
+        );
+      })}
+      {/* north arrow and scale bar */}
+      <G transform={`translate(${W - 18},18)`}>
+        <Path d="M0 -9 L5 5 L0 2 L-5 5Z" fill="#5A4636" />
+        <T x={0} y={15} fontSize="8" fontWeight="900" fill="#5A4636" textAnchor="middle">N</T>
+      </G>
+      <Path d={`M12 ${H - 10} h${barPx}`} stroke="#5A4636" strokeWidth="2.5" />
+      <Path d={`M12 ${H - 14} v8 M${12 + barPx} ${H - 14} v8`} stroke="#5A4636" strokeWidth="1.5" />
+      <T x={16 + barPx} y={H - 7} fontSize="8.5" fontWeight="800" fill="#5A4636">
+        {nice < 1 ? `${Math.round(nice * 1000)} m` : `${nice} km`}
+      </T>
+      <T x={W - 8} y={H - 7} fontSize="7.5" fill="#8A7F6E" textAnchor="end">
+        {ko ? '실제 위치 기준' : translateText('Drawn from real positions', lang)}
+      </T>
+    </Svg>
+  );
+}
+
+/** Route: to scale when the points have map positions, otherwise a sketch (not to scale). */
 export function TrekRoute({ trek, lang, width, done = [] }: { trek: Trek; lang: string; width: number; done?: number[] }) {
+  const pos = pointPositions(trek);
+  if (pos) return <TrekScaleMap trek={trek} lang={lang} width={width} done={done} pos={pos} />;
   const n = trek.points.length;
   const cols = 3;
   const W = 300;
