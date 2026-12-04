@@ -44,6 +44,15 @@ export interface Member {
 
 export type CourseStats = Record<string, { players: number; completions: number; avg: number | null }>;
 
+/** Server errors that mean "a newer SQL migration has not been run yet" → say which file to run. */
+const MIGRATION_HINTS: [RegExp, string][] = [
+  [/cards_topic_check/, '지식카드의 새 주제(💳 결제)를 서버가 아직 몰라요. Supabase SQL Editor에서 supabase/migrations/20261204000000_payment_topic.sql 을 먼저 실행한 뒤 다시 눌러 주세요.'],
+];
+export function explainDbError(msg: string): string {
+  const hit = MIGRATION_HINTS.find(([re]) => re.test(msg));
+  return hit ? `${hit[1]} (원래 오류: ${msg})` : msg;
+}
+
 /** Data access for the admin. Two implementations: Supabase (real DB) and Demo (browser localStorage). */
 export interface Repo {
   mode: 'supabase' | 'demo';
@@ -100,7 +109,7 @@ class SupabaseRepo implements Repo {
   constructor(private db: SupabaseClient) {}
 
   private ok<T>(r: { error: any; data?: any }): T {
-    if (r.error) throw new Error(r.error.message);
+    if (r.error) throw new Error(explainDbError(r.error.message));
     return r.data as T;
   }
 

@@ -190,7 +190,7 @@ export function SeedUpload() {
       say('✅ 완료! 앱을 다시 켜면 서버 내용을 받아요.');
       await reload();
     } catch (e: any) {
-      say(`❌ 오류: ${e.message} – 관리자 계정(profiles.role = admin)으로 로그인했는지 확인하세요.`);
+      say(`❌ 오류: ${e.message}${/permission|row-level security|policy|권한/i.test(e.message) ? ' – 관리자 계정(profiles.role = admin)으로 로그인했는지 확인하세요.' : ''}`);
     } finally {
       setBusy(false);
     }
