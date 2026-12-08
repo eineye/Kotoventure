@@ -4,7 +4,8 @@
  * Fares are typical 2026 examples (adult, KRW). Taxi fares are per car (up to 4 people) and include
  * expressway tolls; late-night surcharges come on top. Players are told to check before travelling.
  */
-import type { ArrivalOption, ArrivalPlan, EstItem, L, PartyType } from './types';
+import type { ArrivalOption, ArrivalPlan, EstItem, L, PartyType, TransitPath } from './types';
+import { transitFor } from './transit';
 
 const o = (id: string, mode: ArrivalOption['mode'], en: string, ko: string, min: number, fare: number, extra: Partial<ArrivalOption> = {}): ArrivalOption => ({ id, mode, label: { en, ko }, min, fare, ...extra });
 
@@ -64,6 +65,14 @@ export interface ArrivalInput {
   go: string;
   /** minutes and fare of that way */
   direct: [number, number];
+  /** mission id: attaches the written transit directions (transit.ts) to the options */
+  mission?: string;
+}
+
+/** An option following its directions: the time and fare come from the path. */
+export function withTransit(op: ArrivalOption, path: TransitPath | undefined): ArrivalOption {
+  if (!path) return op;
+  return { ...op, transit: path, min: path.min, ...(path.fare ? { fare: path.fare } : {}) };
 }
 
 /** Arrival plan at the gateway of a mission. */
@@ -75,13 +84,19 @@ export function arrivalPlan(x: ArrivalInput): ArrivalPlan {
   // the mission's suggested way is the recommended one
   const pick = bestFor(x.go, options);
   options = options.map((op) => ({ ...op, best: op.id === pick }));
+  if (x.mission) {
+    const m = x.mission;
+    // a record names the option; a single path is the mission's suggested way
+    options = options.map((op) => (op.mode === 'taxi' ? op : withTransit(op, transitFor(m, op.id) ?? (op.best ? transitFor(m) : undefined))));
+  }
   const airport = !/PORT/.test(x.hub);
   return { from: x.hubName, to: x.first, ...(x.lodging ? { lodging: x.lodging } : {}), options: airport ? [...options, TOUT] : options };
 }
 
 /** Local leg after a train / bus / flight to the region (entry routes). */
-export function localArrival(from: L, to: L, label: L, leg: [number, number], lodging?: L): ArrivalPlan {
-  return { from, to, ...(lodging ? { lodging } : {}), options: [{ id: 'local', mode: 'bus', label, min: leg[0], fare: leg[1], best: true }, taxiFrom(leg[0])] };
+export function localArrival(from: L, to: L, label: L, leg: [number, number], lodging?: L, transit?: TransitPath): ArrivalPlan {
+  const local = withTransit({ id: 'local', mode: 'bus', label, min: leg[0], fare: leg[1], best: true }, transit);
+  return { from, to, ...(lodging ? { lodging } : {}), options: [local, taxiFrom(local.min)] };
 }
 
 function bestFor(go: string, options: ArrivalOption[]): string {

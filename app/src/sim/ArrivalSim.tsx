@@ -5,6 +5,7 @@ import { Text } from '../ui/Text';
 import { Btn, P, won } from '../ui/kit';
 import { C, R } from '../ui/theme';
 import { Box, DoneCard, SimShell, useScore, type SimProps } from './kit';
+import { TransitSteps, TransitSummary } from '../ui/TransitView';
 
 const ICON: Record<ArrivalOption['mode'], string> = { arex: '🚆', subway: '🚇', bus: '🚌', limo: '🚌', taxi: '🚕', train: '🚄', tout: '⚠️' };
 const LEG_ICON = { move: '➡️', walk: '🚶', task: '🧳', visit: '📍', meal: '🍚', stay: '🏨' } as const;
@@ -87,7 +88,7 @@ export function ArrivalSim({ step, ctx, onDone }: SimProps) {
                 ) : null}
               </View>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-                <Text style={{ fontWeight: '800', color: C.ink }}>⏱ {dur(op.min, ctx.lang)}</Text>
+                {op.transit ? null : <Text style={{ fontWeight: '800', color: C.ink }}>⏱ {dur(op.min, ctx.lang)}</Text>}
                 <Text style={{ fontWeight: '800', color: C.ink }}>
                   💰 {won(op.fare)}
                   {op.perCar ? L(' /대', ' / car') : L(' /1인', ' / person')}
@@ -96,6 +97,11 @@ export function ArrivalSim({ step, ctx, onDone }: SimProps) {
                   {L('일행', 'Party')} {won(party)}
                 </Text>
               </View>
+              {op.transit ? (
+                <View style={{ borderTopWidth: 1, borderTopColor: C.line, paddingTop: 8, marginTop: 2 }}>
+                  <TransitSummary path={op.transit} lang={ctx.lang} />
+                </View>
+              ) : null}
               {op.note ? <Text style={{ fontSize: 12, color: C.inkSoft }}>{tr(op.note, ctx.lang)}</Text> : null}
             </Pressable>
           );
@@ -133,6 +139,13 @@ export function ArrivalSim({ step, ctx, onDone }: SimProps) {
 
       {stage === 2 && pick && (
         <>
+          {pick.transit ? (
+            <Box style={{ gap: 8 }}>
+              <Text style={{ fontWeight: '900', fontSize: 16, color: C.ink }}>🧭 {L('대중교통 길찾기', 'Public-transport directions')}</Text>
+              <TransitSummary path={pick.transit} lang={ctx.lang} />
+              <TransitSteps path={pick.transit} lang={ctx.lang} from={tr(plan.from, ctx.lang)} to={tr(plan.to, ctx.lang)} />
+            </Box>
+          ) : null}
           <Box style={{ gap: 0 }}>
             <Text style={{ fontWeight: '900', fontSize: 16, color: C.ink, marginBottom: 6 }}>🗺️ {L('예상 경로', 'Your route')}</Text>
             <Leg icon="✈" title={tr(plan.from, ctx.lang)} />

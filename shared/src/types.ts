@@ -155,6 +155,35 @@ export interface ArrivalOption {
   bad?: boolean;
   /** flag set when chosen (e.g. go:limo – later scenes follow the choice) */
   flag?: string;
+  /** public-transport directions of this way (shown like a map app's transit result) */
+  transit?: TransitPath;
+}
+
+/** One ride (or walk) of a public-transport path. */
+export interface TransitLeg {
+  /** wait: time in a station or airport (ticket, check-in), labelled by line */
+  mode: 'walk' | 'subway' | 'train' | 'bus' | 'flight' | 'wait';
+  /** line name ("4호선", "AREX", "KTX") or bus number */
+  line?: L;
+  /** bus type ("간선", "공항버스", "시외버스") */
+  kind?: L;
+  color?: string;
+  /** where you board and where you get off */
+  from?: L;
+  to?: L;
+  min: number;
+  /** stops ridden */
+  stops?: number;
+}
+/** Public-transport directions: the rides in order, door to door. */
+export interface TransitPath {
+  legs: TransitLeg[];
+  /** total minutes (legs added up, waiting not included) */
+  min: number;
+  /** KRW per person (0 = not known) */
+  fare: number;
+  /** only a rough leg is known (no stop-by-stop directions) */
+  rough?: boolean;
 }
 /** Arrival: choose how to get from the gateway to the first place (or to the lodging first) and see the route. */
 export interface ArrivalPlan {
@@ -343,6 +372,8 @@ export interface EntryRoute {
   legs: EstItem[];
   /** extra arrival steps (e.g. the KTX ticket-machine simulation) */
   steps?: Step[];
+  /** public-transport directions from landing to the first place */
+  transit?: TransitPath;
   /** the last leg to the first place (or the lodging), chosen in the arrival simulation */
   arrival?: ArrivalPlan;
   /** departure scene items before the airport check-in (only for round trips) */
