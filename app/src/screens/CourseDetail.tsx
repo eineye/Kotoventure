@@ -1,6 +1,6 @@
 import { Alert, Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { Text } from '../ui/Text';
-import { PARTY_TYPES, TOPICS, isBranchScene, courseEstimate, courseTopics, dur, spotsForCourse, tr, type Course } from '@kotoventure/shared';
+import { PARTY_TYPES, TOPICS, arrivalDirections, isBranchScene, courseEstimate, courseTopics, dur, spotsForCourse, tr, type Course } from '@kotoventure/shared';
 import { SpotCard } from '../ui/SpotCard';
 import { Background } from '../art/backgrounds';
 import { useStore } from '../data/store';
@@ -8,6 +8,7 @@ import { t } from '../i18n';
 import { Btn, H, P, Panel, Stars, TopicChip, won } from '../ui/kit';
 import { C, R } from '../ui/theme';
 import { RouteMap } from '../ui/RouteMap';
+import { DirectionsCard } from '../ui/TransitView';
 
 export function CourseDetail({ id, onBack, onPlay, onEdit, onResult }: { id: string; onBack: () => void; onPlay: (restart: boolean) => void; onEdit?: () => void; onResult?: () => void }) {
   const { content, profile, progress, isUnlocked, productFor, purchase, entryRoutes, setEntryRoute } = useStore();
@@ -61,6 +62,16 @@ export function CourseDetail({ id, onBack, onPlay, onEdit, onResult }: { id: str
           </Panel>
 
           {c.routes?.length ? <EntryRoutes c={c} lang={lang} picked={entryRoutes[c.id] ?? c.routes[0].id} inProgress={!!inProgress} onPick={(r) => setEntryRoute(c.id, r)} /> : null}
+
+          {(() => {
+            const d = arrivalDirections(c, entryRoutes[c.id]);
+            return d ? (
+              <Panel style={{ marginTop: 14, gap: 8 }}>
+                <H size={17}>🧭 {lang === 'ko' ? '공항에서 첫 목적지까지 (대중교통)' : 'From the airport to the first stop (public transport)'}</H>
+                <DirectionsCard key={entryRoutes[c.id] ?? ''} d={d} lang={lang} />
+              </Panel>
+            ) : null;
+          })()}
 
           <Panel style={{ marginTop: 14 }}>
             <H size={17}>👥 {L.partyTip}</H>

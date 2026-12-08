@@ -314,7 +314,7 @@ const BANK: Record<Kind, Q[]> = {
   ],
 };
 /** revision of the generated content (season-aware steps, guidebook cards for SIM/bus/subway/toilets/ordering) */
-const GEN_REV = 10;
+const GEN_REV = 11;
 
 const KIND_BG: Record<Kind, string> = {
   palace: 'palace', temple: 'temple', market: 'market', mountain: 'mountain', beach: 'beach', museum: 'museum', street: 'street', village: 'village',
@@ -373,7 +373,7 @@ function lodgingOf(def: MissionDef, st: (typeof STAY)[keyof typeof STAY]) {
 function arrivalStep(def: MissionDef, hub: (typeof HUBS)[HubId], st: (typeof STAY)[keyof typeof STAY]): Step {
   const first = { en: def.stops[0].en, ko: def.stops[0].ko };
   const step = simulate('arrival', 'transport', `Getting to ${first.en}`, '', {
-    arrival: arrivalPlan({ hub: def.hub, hubName: { en: hub.en, ko: hub.ko }, area: def.area, first, lodging: lodgingOf(def, st), go: def.go, direct: HUB_TIME[def.hub] }),
+    arrival: arrivalPlan({ hub: def.hub, hubName: { en: hub.en, ko: hub.ko }, area: def.area, first, lodging: lodgingOf(def, st), go: def.go, direct: HUB_TIME[def.hub], mission: def.id }),
   }, hub.kind === 'port' ? 'tr-ferry' : 'tr-airbus');
   return {
     ...step,

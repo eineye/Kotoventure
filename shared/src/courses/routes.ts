@@ -12,6 +12,7 @@ import { learn, simulate } from '../dsl';
 import { stationById } from '../rail';
 import type { ChoiceStep, Course, EntryRoute, EstItem, Gateway, L, SimStep, Step, TimeCat } from '../types';
 import { arrivalPlan, localArrival } from '../arrival';
+import { ICN_TO, TRAIN_IDS, joinPaths, localTransit, plainPath, ride, stopName, waitPath } from '../transit';
 
 type Leg = [min: number, fare: number];
 type Name = [en: string, ko: string];
@@ -138,8 +139,20 @@ export function routesFor(x: RouteInput): EntryRoute[] {
   const hubShort = short(x.hubName.en);
   const fromFirst = (l: Leg, where: Name) => (l[0] > 0 ? [e(l[0], 'move', `Local transport to ${where[0]}`, `${where[1]}까지 이동`, l[1])] : []);
   const firstL: L = { en: x.first[0], ko: x.first[1] };
-  const fromRegional = arrivalPlan({ hub: x.hub, hubName: x.hubName, area: x.area, first: firstL, lodging: x.lodging, go: x.go, direct });
-  const localTo = (where: Name, l: Leg) => localArrival({ en: where[0], ko: where[1] }, firstL, { en: `Local bus / subway to ${x.first[0]}`, ko: `${x.first[1]}까지 버스·지하철` }, l, x.lodging);
+  const fromRegional = arrivalPlan({ hub: x.hub, hubName: x.hubName, area: x.area, first: firstL, lodging: x.lodging, go: x.go, direct, mission: x.missionId });
+  const localLabel: L = { en: `Local bus / subway to ${x.first[0]}`, ko: `${x.first[1]}까지 버스·지하철` };
+  const localTo = (where: Name, l: Leg, at: 'rail' | 'bus') => localArrival({ en: where[0], ko: where[1] }, firstL, localLabel, l, x.lodging, localTransit(x.missionId, at));
+  /** the local part of a route's directions: the written path, else one rough leg */
+  const localPath = (plan: ReturnType<typeof localArrival>) => {
+    const op = plan.options.find((o) => o.best);
+    return op?.transit ?? (op && op.min > 0 ? plainPath(op.min, op.fare, localLabel) : undefined);
+  };
+  const regionalPath = () => {
+    const op = fromRegional.options.find((o) => o.best && !o.bad);
+    return op?.transit ?? (op ? plainPath(op.min, op.fare, op.label) : undefined);
+  };
+  const st = (n: Name) => ({ en: n[0], ko: n[1] });
+  const stn = (n: Name) => ({ en: `${n[0]} Station`, ko: `${n[1]}역` });
   const directBack = e(direct[0], 'move', `Back to ${x.hubName.en}`, `${x.hubName.ko}까지 이동`, direct[1]);
   const out: EntryRoute[] = [];
 
@@ -174,7 +187,7 @@ export function routesFor(x: RouteInput): EntryRoute[] {
       // with the ticket machine the simulation adds the ride (time and fare from the timetable)
       legs: [...f.to, ...(st ? [] : [e(20, 'task', 'Buy a train ticket & find the platform', '승차권 구매·승강장 찾기'), ride])],
       steps,
-      arrival: localTo([`${rail.to[0]} Station`, `${rail.to[1]}역`], loc),
+      arrival: localTo([`${rail.to[0]} Station`, `${rail.to[1]}역`], loc, 'rail'),
       ...(x.roundTrip ? { back: [...fromFirst(loc, [`${rail.to[0]} Station`, `${rail.to[1]}역`]), e(min, 'move', `${rail.train} ${rail.to[0]} → ${f.name[0]}`, `${rail.train} ${rail.to[1]} → ${f.name[1]}`, fare), ...f.back] } : {}),
       station: { en: `${rail.to[0]} Station`, ko: `${rail.to[1]}역` }, min: 0, cost: 0, extra: 0,
     });
@@ -186,7 +199,7 @@ export function routesFor(x: RouteInput): EntryRoute[] {
       id: 'icn-bus', icon: '🚌', label: { en: 'Incheon + airport bus', ko: '인천 + 공항버스' }, note: NOTE.bus, via: ICN, bg: 'airport',
       go: { en: `Airport limousine bus from Incheon straight to ${bus.to[0]}`, ko: `인천공항에서 ${bus.to[1]}행 공항버스` },
       legs: [e(15, 'task', 'Buy an airport-bus ticket (arrivals floor)', '공항버스 승차권 구매(도착층)'), e(bus.min, 'move', `Airport bus Incheon → ${bus.to[0]}`, `공항버스 인천공항 → ${bus.to[1]}`, bus.fare)],
-      arrival: localTo([`${bus.to[0]} bus terminal`, `${bus.to[1]} 버스터미널`], loc),
+      arrival: localTo([`${bus.to[0]} bus terminal`, `${bus.to[1]} 버스터미널`], loc, 'bus'),
       ...(x.roundTrip ? { back: [...fromFirst(loc, [`${bus.to[0]} bus terminal`, `${bus.to[1]} 버스터미널`]), e(bus.min, 'move', `Airport bus ${bus.to[0]} → Incheon`, `공항버스 ${bus.to[1]} → 인천공항`, bus.fare)] } : {}),
       station: { en: `${bus.to[0]} bus terminal`, ko: `${bus.to[1]} 버스터미널` }, min: 0, cost: 0, extra: 0,
     });
@@ -201,10 +214,24 @@ export function routesFor(x: RouteInput): EntryRoute[] {
       go: { en: `AREX to Gimpo, then a domestic flight to ${air.to[0]}`, ko: `공항철도로 김포공항 → 국내선으로 ${air.to[1]}` },
       legs: [gmpTo, checkin, e(air.min, 'move', `Domestic flight Gimpo → ${air.to[0]}`, `국내선 김포 → ${air.to[1]}`, air.fare)],
       arrival: fromRegional,
+      transit: joinPaths(ICN_TO.gimpo(), waitPath(60, { en: 'Domestic check-in & security', ko: '국내선 체크인·보안검색' }), ride('flight', 'flight', stopName('김포공항'), { en: short(x.hubName.en), ko: x.hubName.ko }, air.min, air.fare), regionalPath()),
       steps: [learn('tr-arex')], min: 0, cost: 0, extra: 0,
       ...(x.roundTrip ? { back: [directBack, checkin, e(air.min, 'move', `Domestic flight ${air.to[0]} → Gimpo`, `국내선 ${air.to[1]} → 김포`, air.fare), gmpBack] } : {}),
       station: x.hubName,
     });
+  }
+  // directions from Incheon: AREX (and subway) to the train, the train, then the local ride
+  for (const r of out) {
+    if (r.id === 'icn-rail' && rail) {
+      const f = FROM[rail.from];
+      const sti = rail.station ? stationById(rail.station) : undefined;
+      const min = sti?.min ?? rail.min ?? 120;
+      const fare = sti?.fare ?? rail.fare ?? 30000;
+      r.transit = joinPaths(ICN_TO[rail.from](), waitPath(20, { en: 'Buy a train ticket & find the platform', ko: '승차권 구매·승강장 찾기' }), ride('train', TRAIN_IDS[rail.train] ?? 'ktx', stn(f.name), stn(rail.to), min, fare), r.arrival ? localPath(r.arrival) : undefined);
+    }
+    if (r.id === 'icn-bus' && bus) {
+      r.transit = joinPaths(waitPath(15, { en: 'Buy an airport-bus ticket (arrivals floor)', ko: '공항버스 승차권 구매(도착층)' }), ride('bus', 'air', stopName('인천공항1터미널'), { en: `${bus.to[0]} bus terminal`, ko: `${bus.to[1]} 버스터미널` }, bus.min, bus.fare, st(bus.to)), r.arrival ? localPath(r.arrival) : undefined);
+    }
   }
   // time and cost of each way in; the starting budget covers the extra fares
   const sum = (it: EstItem[], k: 'min' | 'cost') => it.reduce((a, i) => a + (i[k] ?? 0), 0);

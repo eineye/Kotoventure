@@ -1,5 +1,6 @@
 import type { Course, Step } from '../types';
 import { ask, event, learn, M, no, ok, P, say, simulate, talk } from '../dsl';
+import { transitFor } from '../transit';
 
 const flag = <T extends object>(o: T, ...f: string[]) => ({ ...o, setFlags: f });
 /** how the day planner got you to a place ("by:<place>:<mode>") */
@@ -36,7 +37,7 @@ export const seoulClassic: Course = {
   coverBg: 'palace',
   access: 'base',
   isPublished: true,
-  version: 10,
+  version: 11,
   sortOrder: 1,
   scenes: [
     {
@@ -68,8 +69,8 @@ export const seoulClassic: Course = {
               to: { en: 'Myeongdong (your hotel)', ko: '명동 (호텔)' },
               timeInScenes: true,
               options: [
-                { id: 'arex', mode: 'arex', label: { en: 'AREX train to Seoul Station + Line 4', ko: '공항철도로 서울역 + 4호선' }, min: 70, fare: 4950, best: true, flag: 'go:arex', note: { en: 'Cheapest and on time; one transfer with your bags', ko: '가장 싸고 정확해요 · 짐을 들고 한 번 환승' } },
-                { id: 'limo', mode: 'limo', label: { en: 'Airport limousine bus 6015 to Myeongdong', ko: '공항 리무진버스 6015 → 명동' }, min: 75, fare: 18000, flag: 'go:limo', note: { en: 'No transfers; the suitcase goes in the hold', ko: '환승 없음 · 캐리어는 짐칸에' } },
+                { id: 'arex', mode: 'arex', label: { en: 'AREX train to Seoul Station + Line 4', ko: '공항철도로 서울역 + 4호선' }, min: 81, fare: 4550, best: true, transit: transitFor('seoul-classic', 'arex'), flag: 'go:arex', note: { en: 'Cheapest and on time; one transfer with your bags', ko: '가장 싸고 정확해요 · 짐을 들고 한 번 환승' } },
+                { id: 'limo', mode: 'limo', label: { en: 'Airport limousine bus 6015 to Myeongdong', ko: '공항 리무진버스 6015 → 명동' }, min: 83, fare: 18000, transit: transitFor('seoul-classic', 'limo'), flag: 'go:limo', note: { en: 'No transfers; the suitcase goes in the hold', ko: '환승 없음 · 캐리어는 짐칸에' } },
                 { id: 'taxi', mode: 'taxi', label: { en: 'Taxi (official rank)', ko: '택시 (공식 승강장)' }, min: 65, fare: 80000, perCar: true, flag: 'go:taxi', note: { en: 'Per car, tolls included; +20–40% late at night', ko: '차 1대 요금, 통행료 포함 · 심야 20~40% 할증' } },
                 { id: 'tout', mode: 'tout', label: { en: 'A man in the arrivals hall offering a "taxi"', ko: '도착 홀에서 "택시?" 하고 다가오는 사람' }, min: 60, fare: 150000, perCar: true, bad: true, note: { en: 'Unlicensed – overcharges and no insurance. Use the official taxi rank.', ko: '무허가 영업 – 바가지·보험 없음. 공식 택시 승강장을 이용하세요.' } },
               ],
