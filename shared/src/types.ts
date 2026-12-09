@@ -354,6 +354,8 @@ export interface Course {
    * routes[0] is the default and is already built into the scenes; withEntryRoute() applies another.
    */
   routes?: EntryRoute[];
+  /** public-transport directions from the entry to the first place, for courses without an arrival simulation */
+  transit?: TransitPath;
 }
 
 /** One way of arriving: fly straight to a regional airport, or land in Incheon and go on by train, bus or domestic flight. */

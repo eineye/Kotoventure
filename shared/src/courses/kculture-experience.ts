@@ -30,7 +30,7 @@ export const kcultureExperience: Course = {
   coverBg: 'stage',
   access: 'base',
   isPublished: true,
-  version: 7,
+  version: 8,
   sortOrder: 5,
   scenes: [
     {

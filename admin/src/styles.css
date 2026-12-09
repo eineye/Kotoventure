@@ -181,3 +181,14 @@ details.step.sim { border-left: 4px solid #E5383B; }
 .photo-empty { display: flex; align-items: center; justify-content: center; background: #F4F1EA; color: #8a8270; font-size: 13px; }
 .file-btn { position: relative; overflow: hidden; display: inline-block; text-align: center; cursor: pointer; }
 .file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+/* transit path editor */
+.transit-table { width: 100%; min-width: 900px; border-collapse: collapse; table-layout: fixed; }
+.transit-table input:not([type='number']):not([type='color']):not([type='checkbox']), .transit-table select { width: 100%; min-width: 0; box-sizing: border-box; }
+.transit-table .row input { flex: 1; }
+.transit-table td, .transit-table th { vertical-align: top; padding: 4px; border-bottom: 1px solid var(--line); }
+.transit-table input[type='number'] { width: 100%; box-sizing: border-box; }
+.transit-table td:first-child { white-space: nowrap; }
+.transit-table td:first-child button { padding: 2px 6px; }
+.transit-table input[type='color'] { width: 32px; height: 28px; padding: 0; border: none; }
+.transit-edit { overflow-x: auto; }

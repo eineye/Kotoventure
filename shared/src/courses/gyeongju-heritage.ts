@@ -30,7 +30,7 @@ export const gyeongjuHeritage: Course = {
   coverBg: 'temple',
   access: 'base',
   isPublished: true,
-  version: 6,
+  version: 7,
   sortOrder: 3,
   scenes: [
     {

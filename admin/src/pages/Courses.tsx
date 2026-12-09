@@ -19,6 +19,7 @@ import { useContent } from '../App';
 import { repo } from '../repo';
 import { Check, Field, JsonEdit, LText, Num, Select, slug } from '../ui';
 import { STEP_TYPES, StepEditor, blankStep, stepSummary } from './StepEditor';
+import { TransitTab } from './TransitEditor';
 
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
 const bgOptions = BACKGROUND_IDS.map((b) => [b, b] as [string, string]);
@@ -166,7 +167,7 @@ function GatewayEdit({ value, onChange }: { value: Gateway; onChange: (g: Gatewa
 function CourseEditor({ initial, originalId, onClose, onSaved }: { initial: Course; originalId?: string; onClose: () => void; onSaved: (c: Course) => void }) {
   const { content, act } = useContent();
   const [c, setC] = useState<Course>(() => clone(initial));
-  const [tab, setTab] = useState<'meta' | 'scenes' | 'json'>('meta');
+  const [tab, setTab] = useState<'meta' | 'scenes' | 'transit' | 'json'>('meta');
   const [sel, setSel] = useState(0);
   const [bump, setBump] = useState(false);
   const dirty = JSON.stringify(c) !== JSON.stringify(initial);
@@ -224,6 +225,7 @@ function CourseEditor({ initial, originalId, onClose, onSaved }: { initial: Cour
           [
             ['meta', '기본 정보'],
             ['scenes', `장면·스텝 (${c.scenes.length})`],
+            ['transit', '🧭 길찾기 경로'],
             ['json', 'JSON'],
           ] as const
         ).map(([id, l]) => (
@@ -440,6 +442,8 @@ function CourseEditor({ initial, originalId, onClose, onSaved }: { initial: Cour
           )}
         </div>
       )}
+
+      {tab === 'transit' && <TransitTab c={c} onChange={setC} />}
 
       {tab === 'json' && (
         <div>
