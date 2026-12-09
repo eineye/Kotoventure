@@ -30,7 +30,7 @@ export const jejuAdventure: Course = {
   coverBg: 'mountain',
   access: 'base',
   isPublished: true,
-  version: 6,
+  version: 7,
   sortOrder: 4,
   scenes: [
     {

@@ -27,6 +27,8 @@ const ORIGINAL = [seoulClassic, busanFood, gyeongjuHeritage, jejuAdventure, kcul
 const ORIGINAL_AREA = { 'seoul-classic': 'seoul', 'busan-food': 'gyeongsang', 'gyeongju-heritage': 'gyeongsang', 'jeju-adventure': 'jeju', 'kculture-experience': 'seoul' } as const;
 const ORIGINAL_SEASON = { 'seoul-classic': 'spring', 'busan-food': 'summer', 'gyeongju-heritage': 'autumn', 'jeju-adventure': 'summer', 'kculture-experience': 'spring' } as const;
 for (const c of ORIGINAL) {
+  // directions from the airport (the hand-written arrival scenes have no arrival simulation)
+  if (!c.scenes[0].steps.some((s) => s.type === 'sim' && s.sim === 'arrival')) c.transit = transitFor(c.id);
   c.area = ORIGINAL_AREA[c.id as keyof typeof ORIGINAL_AREA];
   c.season = ORIGINAL_SEASON[c.id as keyof typeof ORIGINAL_SEASON];
   // the story keeps its season; the arrival scene adds what to know in the player's travel month
@@ -38,6 +40,7 @@ for (const c of ORIGINAL) {
 }
 
 import { localizeCourses } from './i18n/localize';
+import { transitFor } from './transit';
 
 /** 50 regional missions (Seoul 15 + 7 regions × 5) generated from compact definitions. */
 export const REGIONAL_COURSES = [...SEOUL_MISSIONS, ...REGION_MISSIONS].map((d, i) => buildMission(d, 10 + i));

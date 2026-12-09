@@ -208,6 +208,26 @@ const STOPS: Record<string, string> = {
   통영: 'Tongyeong',
 };
 
+/** A line, train or bus type the admin can pick: fills the leg's mode, name, type and colour. */
+export interface TransitPreset {
+  id: string;
+  mode: TransitLeg['mode'];
+  ko: string;
+  en: string;
+  color: string;
+  /** buses: the preset is a bus type; the number is typed separately */
+  bus?: boolean;
+}
+export const TRANSIT_PRESETS: TransitPreset[] = [
+  ...Object.entries(LINES).map(([id, l]) => ({ id, mode: 'subway' as const, ...l })),
+  ...Object.entries(TRAINS).map(([id, l]) => ({ id, mode: (id === 'flight' ? 'flight' : 'train') as TransitLeg['mode'], ...l })),
+  ...Object.entries(BUSES).map(([id, l]) => ({ id, mode: 'bus' as const, ...l, bus: true })),
+];
+/** total minutes of a path (legs added up) */
+export const pathMinutes = (p: TransitPath) => p.legs.reduce((a, l) => a + (Number(l.min) || 0), 0);
+/** English of a known stop name, else undefined */
+export const knownStop = (ko: string): string | undefined => STOPS[ko.trim()];
+
 /** stop name with its English (unknown names are reported by stopsMissing()) */
 export function stopName(ko: string): L & { ko: string } {
   return { en: STOPS[ko] ?? ko, ko };
@@ -471,7 +491,7 @@ export function arrivalDirections(c: Course, routeId?: string): Directions | und
   }
   const ways = (plan?.options ?? []).filter((o) => o.transit && !o.bad).map((o) => ({ label: o.label, path: o.transit!, best: !!o.best }));
   if (plan && ways.length) return { from: plan.from, to: plan.to, ways: ways.sort((a, b) => Number(b.best) - Number(a.best)) };
-  const own = transitFor(c.id);
+  const own = c.transit;
   const to = own && lastStop(own);
   return own && to ? { from: c.entry.name, to, ways: [{ label: c.entry.name, path: own, best: true }] } : undefined;
 }

@@ -32,7 +32,7 @@ export const busanFood: Course = {
   coverBg: 'market',
   access: 'base',
   isPublished: true,
-  version: 8,
+  version: 9,
   sortOrder: 2,
   scenes: [
     {
