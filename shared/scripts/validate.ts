@@ -1,4 +1,4 @@
-import { SEED_BUNDLE, validateBundle, PROP_IDS, BACKGROUND_IDS, courseTopics, CARDS, TOPICS, UNTRANSLATED, hasTranslation, DICT_LANGS } from '../src';
+import { SEED_BUNDLE, validateBundle, PROP_IDS, BACKGROUND_IDS, courseTopics, CARDS, TOPICS, UNTRANSLATED, hasTranslation, DICT_LANGS, stopsMissing, stopsWithoutPosition } from '../src';
 
 const issues = validateBundle(SEED_BUNDLE, { props: new Set(PROP_IDS), bgs: new Set(BACKGROUND_IDS) });
 for (const c of SEED_BUNDLE.courses) {
@@ -26,6 +26,11 @@ if (UNTRANSLATED.length) console.log(`⚠ ${UNTRANSLATED.length} course sentence
     if (miss.length) console.log(`⚠ ${lang}: ${miss.length} texts may be untranslated (add them to i18n/content.tsv + i18n/tl): ${miss.slice(0, 5).join(' | ')}`);
   }
 }
+// transit directions: every stop needs its English name and a map position
+for (const n of stopsMissing()) console.log(`✖ transit: stop "${n}" has no English name`);
+for (const n of stopsWithoutPosition()) console.log(`⚠ transit: stop "${n}" has no map position`);
+for (const n of stopsMissing()) issues.push({ level: 'error', where: 'transit', msg: `stop "${n}" has no English name (STOPS in transit.ts)` });
+for (const n of stopsWithoutPosition()) issues.push({ level: 'warn', where: 'transit', msg: `stop "${n}" has no map position (COORDS in transit.ts)` });
 const errors = issues.filter((i) => i.level === 'error').length;
 console.log(`\n${SEED_BUNDLE.cards.length} cards, ${errors} errors, ${issues.length - errors} warnings`);
 process.exit(errors ? 1 : 0);

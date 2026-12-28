@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { dur, tr, translateText, type Directions, type TransitLeg, type TransitPath } from '@kotoventure/shared';
 import { Text } from './Text';
+import { TransitMap } from './TransitMap';
 import { won } from './kit';
 import { C, R } from './theme';
 
@@ -194,7 +195,8 @@ export function DirectionsCard({ d, lang, party }: { d: Directions; lang: string
           </View>
           <TransitSummary path={w.path} lang={lang} party={party} />
           {open === i ? (
-            <View style={{ borderTopWidth: 1, borderTopColor: C.line, paddingTop: 10 }}>
+            <View style={{ borderTopWidth: 1, borderTopColor: C.line, paddingTop: 10, gap: 10 }}>
+              <TransitMap path={w.path} lang={lang} to={tr(d.to, lang)} />
               <TransitSteps path={w.path} lang={lang} from={tr(d.from, lang)} to={tr(d.to, lang)} />
             </View>
           ) : null}

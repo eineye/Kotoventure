@@ -171,6 +171,9 @@ export interface TransitLeg {
   /** where you board and where you get off */
   from?: L;
   to?: L;
+  /** map positions [lng, lat] of the boarding and alighting stops (else looked up by the Korean name) */
+  fromAt?: [number, number];
+  toAt?: [number, number];
   min: number;
   /** stops ridden */
   stops?: number;
