@@ -46,17 +46,30 @@ export function TransitMap({ path, lang, to }: { path: TransitPath; lang: string
   const barPx = (nice / 111.32) * sc;
 
   // labels: start, end and transfers – skip a transfer label that would sit on top of another one
-  const placed: { x: number; y: number }[] = [];
+  const lastName = to ?? tr(m.stops[m.stops.length - 1].name, lang);
+  // label boxes: start and arrival first, then transfers that don't cover another label
+  const boxes: { x0: number; x1: number; y0: number; y1: number }[] = [];
   const labels = m.stops
     .map((s, i) => ({ s, i, q: P(s.lng, s.lat) }))
     .sort((a, b) => (a.s.role === 'transfer' ? 1 : 0) - (b.s.role === 'transfer' ? 1 : 0))
-    .filter(({ q, s }) => {
-      const clash = placed.some((o) => Math.abs(o.y - q.y) < 13 && Math.abs(o.x - q.x) < 70);
+    .map(({ s, i, q }) => {
+      const right = q.x < W * 0.6;
+      const name = s.role === 'end' ? lastName : tr(s.name, lang);
+      const tag = s.role === 'start' ? (ko ? '출발 ' : `${translateText('Start', lang)} `) : s.role === 'end' ? (ko ? '도착 ' : `${translateText('Arrive', lang)} `) : '';
+      const y = s.role === 'end' ? q.y - 12 : q.y + 3.5;
+      const x = right ? q.x + (s.role === 'end' ? 12 : 10) : q.x - (s.role === 'end' ? 12 : 10);
+      const text = cut(tag + name, 22);
+      const fs = s.role === 'transfer' ? 9 : 10.5;
+      const tw = [...text].reduce((a, ch) => a + (/[\u1100-\u9fff\uac00-\ud7af\u3040-\u30ff]/.test(ch) ? fs : fs * 0.58), 0);
+      const box = { x0: right ? x - 3 : x - tw - 3, x1: right ? x + tw + 3 : x + 3, y0: y - fs + 1, y1: y + 5 };
+      return { s, i, right, x, y, text, fs, tw, box };
+    })
+    .filter(({ s, box }) => {
+      const clash = boxes.some((o) => o.x0 < box.x1 && box.x0 < o.x1 && o.y0 < box.y1 && box.y0 < o.y1);
       if (clash && s.role === 'transfer') return false;
-      placed.push(q);
+      boxes.push(box);
       return true;
     });
-  const lastName = to ?? tr(m.stops[m.stops.length - 1].name, lang);
 
   return (
     <View onLayout={(e) => setW(e.nativeEvent.layout.width)} testID="transit-map" style={{ borderRadius: 10, overflow: 'hidden' }}>
@@ -127,19 +140,11 @@ export function TransitMap({ path, lang, to }: { path: TransitPath; lang: string
               );
             return <Circle key={i} cx={q.x} cy={q.y} r="4.6" fill="#FFF" stroke={s.color} strokeWidth="2.4" />;
           })}
-          {labels.map(({ s, i, q }) => {
-            const right = q.x < W * 0.6;
-            const name = s.role === 'end' ? lastName : tr(s.name, lang);
-            const tag = s.role === 'start' ? (ko ? '출발 ' : `${translateText('Start', lang)} `) : s.role === 'end' ? (ko ? '도착 ' : `${translateText('Arrive', lang)} `) : '';
-            const y = s.role === 'end' ? q.y - 12 : q.y + 3.5;
-            const x = right ? q.x + (s.role === 'end' ? 12 : 10) : q.x - (s.role === 'end' ? 12 : 10);
-            const text = cut(tag + name, 22);
-            const fs = s.role === 'transfer' ? 9 : 10.5;
-            const tw = [...text].reduce((a, ch) => a + (/[\u1100-\u9fff\uac00-\ud7af\u3040-\u30ff]/.test(ch) ? fs : fs * 0.58), 0);
+          {labels.map(({ s, i, right, x, y, text, fs, tw }) => {
             return (
               <G key={`l${i}`}>
                 <Rect x={right ? x - 3 : x - tw - 3} y={y - fs + 1} width={tw + 6} height={fs + 4} rx="3" fill="#FFF" opacity="0.85" />
-                <T x={x} y={y} fontSize={s.role === 'transfer' ? 9 : 10.5} fontWeight="900" fill={s.role === 'start' ? '#1D4ED8' : s.role === 'end' ? '#C81E1E' : '#33302B'} textAnchor={right ? 'start' : 'end'}>
+                <T x={x} y={y} fontSize={fs} fontWeight="900" fill={s.role === 'start' ? '#1D4ED8' : s.role === 'end' ? '#C81E1E' : '#33302B'} textAnchor={right ? 'start' : 'end'}>
                   {text}
                 </T>
               </G>

@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { dur, tr, translateText, type Directions, type TransitLeg, type TransitPath } from '@kotoventure/shared';
+import { dur, tr, translateText, type Directions, type TransitLeg, type StayMove, type TransitPath } from '@kotoventure/shared';
 import { Text } from './Text';
 import { TransitMap } from './TransitMap';
 import { won } from './kit';
-import { C, R } from './theme';
+import { C, R, shadow } from './theme';
 
 const ICON: Record<TransitLeg['mode'], string> = { walk: '🚶', subway: '🚇', train: '🚄', bus: '🚌', flight: '✈️', wait: '⏳' };
 const WALK = '#C9CDD6';
@@ -158,7 +158,7 @@ function Stop({ dot, title, sub, strong, last }: { dot: string; title: string; s
 }
 
 /** All the ways from the airport to the first place, map-app style: the suggested one open, the others folded. */
-export function DirectionsCard({ d, lang, party }: { d: Directions; lang: string; party?: number }) {
+export function DirectionsCard({ d, lang, party, fromText }: { d: Directions; lang: string; party?: number; fromText?: string }) {
   const ko = lang === 'ko';
   const L = (k: string, e: string) => (ko ? k : translateText(e, lang));
   const [open, setOpen] = useState(0);
@@ -167,7 +167,7 @@ export function DirectionsCard({ d, lang, party }: { d: Directions; lang: string
       <View style={{ backgroundColor: '#F4F6FA', borderRadius: R.s, padding: 10, gap: 2 }}>
         <Text style={{ fontWeight: '900', color: C.ink }}>
           <Text style={{ color: C.blue }}>● </Text>
-          {tr(d.from, lang)}
+          {fromText ?? tr(d.from, lang)}
         </Text>
         <Text style={{ fontWeight: '900', color: C.ink }}>
           <Text style={{ color: C.red }}>● </Text>
@@ -197,7 +197,7 @@ export function DirectionsCard({ d, lang, party }: { d: Directions; lang: string
           {open === i ? (
             <View style={{ borderTopWidth: 1, borderTopColor: C.line, paddingTop: 10, gap: 10 }}>
               <TransitMap path={w.path} lang={lang} to={tr(d.to, lang)} />
-              <TransitSteps path={w.path} lang={lang} from={tr(d.from, lang)} to={tr(d.to, lang)} />
+              <TransitSteps path={w.path} lang={lang} from={fromText ?? tr(d.from, lang)} to={tr(d.to, lang)} />
             </View>
           ) : null}
         </Pressable>
@@ -208,6 +208,21 @@ export function DirectionsCard({ d, lang, party }: { d: Directions; lang: string
           '* Public transport only (no taxi) · Incheon from Terminal 1 · waiting time not included. Check lines and timetables in a map app before you leave.',
         )}
       </Text>
+    </View>
+  );
+}
+
+/** Public-transport way from the lodging to the next place (shown when that scene starts). */
+export function StayMoveCard({ move, lang, party }: { move: StayMove; lang: string; party?: number }) {
+  const ko = lang === 'ko';
+  const near = move.near ? tr(move.near, lang) : undefined;
+  const fromText = ko ? (near ? `숙소 (${near} 근처)` : '숙소') : `${translateText('Your lodging', lang)}${near ? ` · ${near}` : ''}`;
+  return (
+    <View testID="stay-move" style={{ marginTop: 12, backgroundColor: '#FFF', borderRadius: R.m, padding: 12, gap: 8, ...shadow }}>
+      <Text style={{ fontWeight: '900', fontSize: 15, color: C.ink }}>
+        🧭 {ko ? '숙소에서 가는 길 (대중교통)' : translateText('From your lodging by public transport', lang)}
+      </Text>
+      <DirectionsCard d={{ from: move.stay, to: move.to, ways: move.ways }} lang={lang} party={party} fromText={fromText} />
     </View>
   );
 }
