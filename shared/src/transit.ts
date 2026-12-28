@@ -59,6 +59,14 @@ const BUSES: Record<string, LineInfo> = {
 
 /** English names of the stops used below */
 const STOPS: Record<string, string> = {
+  신촌: 'Sinchon',
+  경복궁: 'Gyeongbokgung',
+  안국: 'Anguk',
+  을지로3가: 'Euljiro 3-ga',
+  센텀시티: 'Centum City',
+  부여시외버스터미널: 'Buyeo Intercity Bus Terminal',
+  순천종합버스터미널: 'Suncheon Bus Terminal',
+  순천만국가정원: 'Suncheonman Bay National Garden',
   인천공항1터미널: 'Incheon Int’l Airport T1',
   공덕: 'Gongdeok',
   서울역: 'Seoul Station',
@@ -210,6 +218,14 @@ const STOPS: Record<string, string> = {
 
 /** Map positions [lng, lat] of the stops (and of the airports and terminals routes start from). */
 const COORDS: Record<string, [number, number]> = {
+  '신촌': [126.9368, 37.5551],
+  '경복궁': [126.9731, 37.5757],
+  '안국': [126.9856, 37.5765],
+  '을지로3가': [126.9917, 37.5663],
+  '센텀시티': [129.1316, 35.1693],
+  '부여시외버스터미널': [126.9103, 36.279],
+  '순천종합버스터미널': [127.4925, 34.9595],
+  '순천만국가정원': [127.5037, 34.9293],
   '인천공항1터미널': [126.4524, 37.4475],
   '인천국제공항': [126.4505, 37.4602],
   '공덕': [126.9515, 37.5442],
@@ -456,6 +472,15 @@ const limo = (no: string, to: string, min: number, stops: number) => `w5 | B:air
  * ride from the train station / bus terminal of an entry route (regional missions).
  */
 const DATA: Record<string, string | Record<string, string>> = {
+  /* lodging → the next place (keyed "<scene id>@stay"; departures back to the airport are built from the way in) */
+  'sc-12@stay': '₩4250 | w5 | S:arex 홍대입구>인천공항1터미널 52 9 | w10',
+  'bf-4@stay': '₩1600 | w5 | S:b1 자갈치>서면 16 9 | w5',
+  'bf-9@stay': '₩1850 | w5 | S:b2 센텀시티>사상 30 18 | w5 | S:bgl 사상>공항 10 3 | w5',
+  'kc-3@stay': '₩1500 | w5 | S:2 홍대입구>을지로3가 17 8 | w4 | S:3 을지로3가>안국 4 2 | w8',
+  'kc-8@stay': '₩1550 | w5 | S:2 신촌>홍대입구 2 1 | w5 | S:arex 홍대입구>김포공항 15 4 | w7',
+  'se-palaces-s3@stay': '₩1500 | w5 | S:3 경복궁>안국 2 1 | w10',
+  'cc-baekje-s3@stay': '₩4700 | w10 | B:inter:부여 공주종합버스터미널>부여시외버스터미널 50 1 | w15',
+  'jl-boseong-s3@stay': '₩7000 | w5 | B:rural:농어촌 대한다원>보성버스터미널 15 5 | w5 | B:inter:순천 보성버스터미널>순천종합버스터미널 60 1 | w5 | B:city:66 순천종합버스터미널>순천만국가정원 20 8 | w5',
   /* Seoul from Incheon (options: AREX, limousine) */
   'seoul-classic': { arex: `₩4550 | ${toMyeongdong} | w3`, limo: `₩18000 | ${limo('6015', '명동역', 75, 9)} | w3` },
   'se-gwangjang': { arex: `₩4550 | ${AX('서울역')} | w5 | S:1 서울역>종로5가 9 4 | w4`, limo: `₩18000 | ${limo('6002', '종로5가', 85, 10)} | w4` },
@@ -705,4 +730,104 @@ export function stopsWithoutPosition(): string[] {
   };
   for (const d of Object.values(DATA)) typeof d === 'string' ? add(d) : Object.values(d).forEach(add);
   return [...out];
+}
+
+/* ───────────── lodging → next place ───────────── */
+
+/** The way back: rides in reverse order (a ticket or check-in wait stays before its ride), stops swapped. */
+export function reversePath(p: TransitPath): TransitPath {
+  const units: TransitLeg[][] = [];
+  let wait: TransitLeg[] = [];
+  for (const l of p.legs) {
+    if (l.mode === 'wait') wait.push(l);
+    else if (l.mode === 'walk') units.push([...wait, l]), (wait = []);
+    else units.push([...wait, l]), (wait = []);
+  }
+  if (wait.length) units.push(wait);
+  const flip = (l: TransitLeg): TransitLeg => {
+    if (l.mode === 'walk' || l.mode === 'wait') return l;
+    const { from, to, fromAt, toAt, ...rest } = l;
+    const out: TransitLeg = { ...rest, ...(to ? { from: to } : {}), ...(from ? { to: from } : {}), ...(toAt ? { fromAt: toAt } : {}), ...(fromAt ? { toAt: fromAt } : {}) };
+    // buses named after where they go ("대전행", intercity "공주") now go the other way
+    if (l.mode === 'bus' && from && (l.line?.ko.endsWith('행') || l.kind?.ko === BUSES.inter.ko)) out.line = { en: `to ${from.en.replace(/ (Station|Intercity Bus Terminal|Bus Terminal)$/, '')}`, ko: `${from.ko.replace(/(역|시외버스터미널|종합버스터미널|공용버스터미널|버스터미널)$/, '')}행` };
+    return out;
+  };
+  const legs = units.reverse().flatMap((u) => u.map(flip));
+  return { legs, min: p.min, fare: p.fare, ...(p.rough ? { rough: true } : {}) };
+}
+
+/** A move from the lodging to the next place, with the stop the lodging is near. */
+export interface StayMove {
+  /** the lodging (its scene's location, e.g. "게스트하우스") */
+  stay: L;
+  /** the station or stop the lodging is near */
+  near?: L;
+  to: L;
+  ways: { label: L; path: TransitPath; best: boolean }[];
+}
+
+const rideLegs = (p: TransitPath) => p.legs.filter((l) => l.mode !== 'walk' && l.mode !== 'wait');
+const isStay = (s: Course['scenes'][number]) => !!s.est?.items.some((x) => x.cat === 'stay');
+const isNearby = (s: Course['scenes'][number]) => s.bg === 'pharmacy' || s.location.ko === '근처 약국';
+
+/**
+ * Public-transport moves from each night's lodging to the next place you go (keyed by that
+ * scene's id). Written paths come first; otherwise the way back to the airport on the last day is
+ * the way in, reversed, from the stop next to the first place (where the lodging is assumed).
+ */
+export function stayMoves(c: Course, routeId?: string): Record<string, StayMove> {
+  const out: Record<string, StayMove> = {};
+  const sc = c.scenes;
+  const firstStay = sc.findIndex(isStay);
+  sc.forEach((s, i) => {
+    if (!isStay(s)) return;
+    const j = sc.findIndex((n, k) => k > i && !isNearby(n));
+    if (j < 0) return;
+    const next = sc[j];
+    const own = DATA[`${next.id}@stay`];
+    if (typeof own === 'string') {
+      const path = parsePath(own);
+      const near = rideLegs(path)[0]?.from;
+      out[next.id] = { stay: s.location, ...(near ? { near } : {}), to: next.location, ways: [{ label: next.location, path, best: true }] };
+      return;
+    }
+    // back to the airport (or port) you came in by, on the last day, from the first night's lodging
+    if (i !== firstStay || j !== sc.length - 1) return;
+    const route = c.routes?.find((r) => r.id === routeId) ?? c.routes?.[0];
+    const via = route?.via ?? c.entry;
+    if (c.exit.code !== via.code) return;
+    const d = arrivalDirections(c, routeId);
+    if (!d) return;
+    const ways = d.ways.flatMap((w) => {
+      const legs = w.path.legs.slice();
+      const lastWalk = legs[legs.length - 1]?.mode === 'walk' ? legs.pop()! : undefined;
+      const body = { ...w.path, legs, min: w.path.min - (lastWalk?.min ?? 0) };
+      if (!rideLegs(body).length) return [];
+      const back = reversePath(body);
+      const walk = Math.max(5, lastWalk?.min ?? 0);
+      return [{ label: w.label, best: w.best, path: { ...back, legs: [{ mode: 'walk' as const, min: walk }, ...back.legs], min: back.min + walk } }];
+    });
+    const near = ways[0] && rideLegs(ways[0].path)[0]?.from;
+    if (ways.length) out[next.id] = { stay: s.location, ...(near ? { near } : {}), to: next.location, ways };
+  });
+  return out;
+}
+
+/**
+ * The course with the lodging → next place moves timed by their suggested way: a scene whose
+ * schedule has a single move gets that way's time and fare.
+ */
+export function withStayMoves(c: Course, routeId?: string): Course {
+  const moves = stayMoves(c, routeId);
+  if (!Object.keys(moves).length) return c;
+  return {
+    ...c,
+    scenes: c.scenes.map((s) => {
+      const m = moves[s.id];
+      const best = m?.ways.find((w) => w.best) ?? m?.ways[0];
+      const items = s.est?.items ?? [];
+      if (!best || items.filter((x) => x.cat === 'move').length !== 1) return s;
+      return { ...s, est: { ...s.est!, items: items.map((x) => (x.cat === 'move' ? { ...x, min: best.path.min, cost: best.path.fare, perPerson: true } : x)) } };
+    }),
+  };
 }

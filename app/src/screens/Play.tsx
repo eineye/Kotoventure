@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Animated, Easing, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { Text } from '../ui/Text';
 import {
@@ -31,7 +31,9 @@ import {
   type SimStep,
   type Step,
   spotsForScene,
+  stayMoves,
 } from '@kotoventure/shared';
+import { StayMoveCard } from '../ui/TransitView';
 import { SpotCard } from '../ui/SpotCard';
 import { Background } from '../art/backgrounds';
 import { PartyArt, SpeakerPortrait, avatarById, speakerLabel } from '../art/Characters';
@@ -86,6 +88,8 @@ export function Play({ id, restart, onQuit, onFinish }: { id: string; restart: b
   const L = t(lang);
   const course = content.courses.find((c) => c.id === id)!;
   const party = profile?.party ?? 'solo';
+  // public-transport ways from the lodging to the next place
+  const moves = useMemo(() => stayMoves(course, entryRoutes[course.id]), [course, entryRoutes]);
   // travel month decides the seasonal blocks; courses written for one season fall back to it
   const month = profile?.month ?? SEASON_DEFAULT_MONTH[course.season ?? 'spring'];
   const avatar = avatarById(profile?.avatar);
@@ -371,6 +375,7 @@ export function Play({ id, restart, onQuit, onFinish }: { id: string; restart: b
   const speaker = step?.type === 'dialog' ? step.speaker : null;
   const overlayProp = step?.type === 'event' ? step.prop : phase === 'card' ? undefined : undefined;
   const here = (stats.trail ?? []).find((x) => x.sceneId === scene.id);
+  const move = moves[scene.id];
   const todayMin = (stats.trail ?? []).filter((x) => x.day === scene.day).reduce((a, x) => a + x.items.reduce((b, it) => b + (it.cat === 'stay' ? 0 : it.min), 0), 0);
 
   return (
@@ -454,6 +459,7 @@ export function Play({ id, restart, onQuit, onFinish }: { id: string; restart: b
                 <Text style={{ color: C.inkSoft, fontSize: 11, marginTop: 2 }}>{lang === 'ko' ? '* 예상 시간·비용 (일행 기준, 실제와 다를 수 있어요)' : '* Estimated time & cost for your party – real trips vary'}</Text>
               </View>
             ) : null}
+            {move ? <StayMoveCard move={move} lang={lang} party={PARTY_SIZE[party]} /> : null}
             {spotsForScene(content.spots, scene.id).map((sp) => (
               <View key={sp.id} style={{ marginTop: 12 }}>
                 <Text style={{ fontSize: 12, fontWeight: '900', color: C.inkSoft, marginBottom: 4 }}>📍 {lang === 'ko' ? '근처 추천' : 'Nearby'}</Text>

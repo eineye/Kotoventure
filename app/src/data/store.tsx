@@ -10,6 +10,7 @@ import {
   type Product,
   withRouteSpots,
   withEntryRoute,
+  withStayMoves,
   type LastRun,
   type RunStats,
   type RouteSpot,
@@ -325,7 +326,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const courses = all.map((c0) => {
       // the chosen way in (regional missions), then the picks the player added
       const c = s.entryRoutes[c0.id] ? withEntryRoute(c0, s.entryRoutes[c0.id]) : c0;
-      return s.routeSpots[c.id]?.length ? withRouteSpots(c, s.routeSpots[c.id], s.content.spots) : c;
+      const c2 = s.routeSpots[c.id]?.length ? withRouteSpots(c, s.routeSpots[c.id], s.content.spots) : c;
+      // lodging → next place moves take the time and fare of their suggested public-transport way
+      return withStayMoves(c2, s.entryRoutes[c0.id]);
     });
     return { ...s.content, courses };
   }, [s.content, tripCourses, s.routeSpots, s.entryRoutes]);
