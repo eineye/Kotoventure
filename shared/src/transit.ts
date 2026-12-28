@@ -208,6 +208,157 @@ const STOPS: Record<string, string> = {
   통영: 'Tongyeong',
 };
 
+/** Map positions [lng, lat] of the stops (and of the airports and terminals routes start from). */
+const COORDS: Record<string, [number, number]> = {
+  '인천공항1터미널': [126.4524, 37.4475],
+  '인천국제공항': [126.4505, 37.4602],
+  '공덕': [126.9515, 37.5442],
+  '서울역': [126.9707, 37.5547],
+  '서울': [126.9707, 37.5547],
+  '계양': [126.7372, 37.5714],
+  '검암': [126.6745, 37.5692],
+  '김포공항': [126.8013, 37.5622],
+  '김포국제공항': [126.8013, 37.5622],
+  '홍대입구': [126.9246, 37.5572],
+  '디지털미디어시티': [126.8995, 37.577],
+  '명동': [126.986, 37.5609],
+  '명동역': [126.986, 37.5609],
+  '종로5가': [127.0019, 37.5709],
+  '종로3가': [126.9917, 37.5715],
+  '종각': [126.9831, 37.5703],
+  '광화문': [126.9768, 37.571],
+  '서대문역': [126.9666, 37.5658],
+  '독립문': [126.9578, 37.5745],
+  '충무로': [126.994, 37.5612],
+  '이촌': [126.9745, 37.5221],
+  '용산': [126.9648, 37.5299],
+  '용산역': [126.9648, 37.5299],
+  '청량리': [127.0471, 37.5803],
+  '청량리역': [127.0471, 37.5803],
+  '코엑스': [127.0592, 37.512],
+  '삼성': [127.0632, 37.5088],
+  '선릉': [127.049, 37.5045],
+  '선정릉': [127.0435, 37.5103],
+  '압구정로데오': [127.0403, 37.5273],
+  '망원': [126.9104, 37.556],
+  '동대문역사문화공원': [127.0074, 37.5652],
+  '성신여대입구': [127.0166, 37.5926],
+  '북한산우이': [127.0122, 37.6629],
+  '종합운동장': [127.0738, 37.511],
+  '잠실': [127.1, 37.5133],
+  '여의도': [126.9246, 37.5216],
+  '합정': [126.9139, 37.5495],
+  '합정역': [126.9139, 37.5495],
+  '헤이리마을': [126.6967, 37.7869],
+  '수원': [127.0001, 37.2659],
+  '수원역': [127.0001, 37.2659],
+  '팔달문': [127.0172, 37.2774],
+  '한국민속촌': [127.118, 37.2588],
+  '이천종합터미널': [127.4417, 37.2808],
+  '사기막골도예촌': [127.4085, 37.3028],
+  '가평': [127.5104, 37.8146],
+  '춘천': [127.7166, 37.8847],
+  '춘천시외버스터미널': [127.7176, 37.8628],
+  '잠진도': [126.415, 37.404],
+  '실미유원지': [126.417, 37.388],
+  '부평': [126.7233, 37.4895],
+  '인천': [126.6169, 37.4766],
+  '구래': [126.6265, 37.645],
+  '구래역': [126.6265, 37.645],
+  '강화터미널': [126.4877, 37.747],
+  '강화고인돌유적': [126.4373, 37.7717],
+  '센트럴파크': [126.6345, 37.3921],
+  '송도 센트럴파크': [126.6385, 37.3925],
+  '전주': [127.1617, 35.8497],
+  '전주역': [127.1617, 35.8497],
+  '전주고속버스터미널': [127.1338, 35.8333],
+  '전동성당·한옥마을': [127.1497, 35.8136],
+  '청주공항': [127.4986, 36.7166],
+  '청주국제공항': [127.4986, 36.7166],
+  '오송': [127.3275, 36.6203],
+  '오송역': [127.3275, 36.6203],
+  '대전': [127.4348, 36.3323],
+  '대전역': [127.4348, 36.3323],
+  '중앙로': [127.4269, 36.3287],
+  '중앙로역': [127.4269, 36.3287],
+  '대전복합터미널': [127.437, 36.35],
+  '대전 버스터미널': [127.437, 36.35],
+  '공주종합버스터미널': [127.1236, 36.4646],
+  '청주시외버스터미널': [127.431, 36.6262],
+  '청주 버스터미널': [127.431, 36.6262],
+  '단양시외버스터미널': [128.3655, 36.9842],
+  '단양역': [128.3445, 36.9667],
+  '청남대': [127.492, 36.459],
+  '보령종합터미널': [126.6113, 36.35],
+  '대천역': [126.6026, 36.3476],
+  '대천해수욕장': [126.513, 36.316],
+  '양양국제공항': [128.6689, 38.0612],
+  '강릉시외버스터미널': [128.8803, 37.7642],
+  '강릉 버스터미널': [128.8803, 37.7642],
+  '강릉역': [128.8987, 37.7637],
+  '오죽헌': [128.8786, 37.7794],
+  '속초시외버스터미널': [128.5914, 38.2048],
+  '속초 버스터미널': [128.5914, 38.2048],
+  '설악산 소공원': [128.4956, 38.1706],
+  '양양종합여객터미널': [128.6195, 38.0747],
+  '죽도해변': [128.7569, 37.9714],
+  '광주송정역': [126.7928, 35.1374],
+  '농성': [126.8835, 35.152],
+  '운천': [126.858, 35.1502],
+  '광주종합버스터미널': [126.879, 35.16],
+  '광주 버스터미널': [126.879, 35.16],
+  '보성버스터미널': [127.08, 34.77],
+  '대한다원': [127.087, 34.715],
+  '남원역': [127.354, 35.4102],
+  '남원공용버스터미널': [127.387, 35.413],
+  '구례공영버스터미널': [127.463, 35.204],
+  '화엄사': [127.495, 35.256],
+  '여수공항': [127.6168, 34.8423],
+  '여수엑스포역': [127.746, 34.753],
+  '대구국제공항': [128.6375, 35.8992],
+  '아양교': [128.6461, 35.8846],
+  '아양교역': [128.6461, 35.8846],
+  '동대구': [128.6283, 35.8793],
+  '동대구역': [128.6283, 35.8793],
+  '동대구복합환승센터': [128.626, 35.877],
+  '대구 버스터미널': [128.626, 35.877],
+  '명덕': [128.593, 35.8573],
+  '서문시장': [128.5813, 35.8694],
+  '성당못': [128.5547, 35.8445],
+  '서부정류장': [128.554, 35.841],
+  '해인사': [128.098, 35.801],
+  '안동터미널': [128.699, 36.566],
+  '안동역': [128.6981, 36.5638],
+  '하회마을': [128.518, 36.539],
+  '공항': [128.9469, 35.1731],
+  '김해국제공항': [128.9469, 35.1731],
+  '사상': [128.9832, 35.1626],
+  '서면': [129.0592, 35.1579],
+  '자갈치': [129.027, 35.0975],
+  '부산역': [129.0413, 35.1151],
+  '서부산터미널': [128.983, 35.164],
+  '부산 버스터미널': [128.983, 35.164],
+  '통영종합버스터미널': [128.403, 34.8838],
+  '중앙시장': [128.4232, 34.8455],
+  '경성대·부경대': [129.1003, 35.1378],
+  '경성대·부경대역': [129.1003, 35.1378],
+  '이기대': [129.122, 35.122],
+  '제주국제공항': [126.493, 33.507],
+  '함덕': [126.669, 33.543],
+  '거문오름': [126.718, 33.454],
+  '서귀포 중앙로터리': [126.562, 33.2505],
+  '세화': [126.858, 33.525],
+  '제주버스터미널': [126.516, 33.5],
+  '4·3평화공원': [126.611, 33.443],
+  '협재해수욕장': [126.24, 33.394],
+  '애월': [126.329, 33.463],
+  '신경주': [129.2032, 35.798],
+  '신경주역': [129.2032, 35.798],
+  '대릉원': [129.212, 35.839],
+};
+/** map position of a stop by its Korean name, if known */
+export const stopCoord = (ko?: string): [number, number] | undefined => (ko ? COORDS[ko.trim()] : undefined);
+
 /** A line, train or bus type the admin can pick: fills the leg's mode, name, type and colour. */
 export interface TransitPreset {
   id: string;
@@ -494,4 +645,64 @@ export function arrivalDirections(c: Course, routeId?: string): Directions | und
   const own = c.transit;
   const to = own && lastStop(own);
   return own && to ? { from: c.entry.name, to, ways: [{ label: c.entry.name, path: own, best: true }] } : undefined;
+}
+
+/** A stop on the route map. */
+export interface MapStop {
+  lng: number;
+  lat: number;
+  name: L;
+  /** start of the trip, a transfer, or the last stop */
+  role: 'start' | 'transfer' | 'end';
+  color: string;
+}
+/** A drawn piece of the route map: a ride in its line colour, or a walk between two stops. */
+export interface MapSegment {
+  a: [number, number];
+  b: [number, number];
+  color: string;
+  mode: TransitLeg['mode'];
+  /** walking between stops that are apart */
+  walk?: boolean;
+}
+/**
+ * The route of a path on a map: the stops (start, transfers, end) and one segment per ride, with
+ * walks drawn where you change between stops that are apart. Null when fewer than two rides'
+ * stops have a known position (the map is then not shown).
+ */
+export function transitMap(p: TransitPath): { stops: MapStop[]; segments: MapSegment[] } | null {
+  const rides = p.legs.filter((l) => l.mode !== 'walk' && l.mode !== 'wait');
+  const at = (l: TransitLeg, end: 'from' | 'to') => (end === 'from' ? l.fromAt ?? stopCoord(l.from?.ko) : l.toAt ?? stopCoord(l.to?.ko));
+  const stops: MapStop[] = [];
+  const segments: MapSegment[] = [];
+  const same = (a?: [number, number], b?: [number, number]) => !!a && !!b && Math.abs(a[0] - b[0]) < 0.002 && Math.abs(a[1] - b[1]) < 0.002;
+  let prev: [number, number] | undefined;
+  rides.forEach((l, i) => {
+    const a = at(l, 'from');
+    const b = at(l, 'to');
+    const color = l.color ?? '#14213D';
+    if (a) {
+      if (prev && !same(prev, a)) segments.push({ a: prev, b: a, color: '#8A8F9C', mode: 'walk', walk: true });
+      if (!prev || !same(prev, a)) stops.push({ lng: a[0], lat: a[1], name: l.from ?? { en: '' }, role: i === 0 ? 'start' : 'transfer', color });
+      else if (stops.length) stops[stops.length - 1] = { ...stops[stops.length - 1], role: stops.length === 1 ? 'start' : 'transfer', color };
+    }
+    if (a && b) segments.push({ a, b, color, mode: l.mode });
+    if (b) {
+      stops.push({ lng: b[0], lat: b[1], name: l.to ?? { en: '' }, role: i === rides.length - 1 ? 'end' : 'transfer', color });
+      prev = b;
+    } else prev = undefined;
+  });
+  if (stops.length) stops[0] = { ...stops[0], role: 'start' };
+  if (stops.length > 1) stops[stops.length - 1] = { ...stops[stops.length - 1], role: 'end' };
+  return segments.filter((x) => !x.walk).length && stops.length >= 2 ? { stops, segments } : null;
+}
+
+/** every stop name used by the written paths without a map position (for the validator) */
+export function stopsWithoutPosition(): string[] {
+  const out = new Set<string>();
+  const add = (s: string) => {
+    for (const l of parsePath(s).legs) for (const n of [l.from?.ko, l.to?.ko]) if (n && !COORDS[n]) out.add(n);
+  };
+  for (const d of Object.values(DATA)) typeof d === 'string' ? add(d) : Object.values(d).forEach(add);
+  return [...out];
 }

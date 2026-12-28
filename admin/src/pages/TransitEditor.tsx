@@ -4,6 +4,8 @@ import {
   arrivalDirections,
   knownStop,
   pathMinutes,
+  stopCoord,
+  transitMap,
   tr,
   withTransit,
   type ArrivalOption,
@@ -135,6 +137,94 @@ export function PathBar({ path }: { path: TransitPath }) {
  * Editor of one public-transport path: the rides in order (line or bus, where to board and get off,
  * minutes, stops), the walks between them and the fare. The total time is added up automatically.
  */
+/** "37.5665, 126.9780" (as copied from a map app) → [lng, lat] */
+function parseLatLng(v: string): [number, number] | undefined {
+  const m = v.match(/(-?\d+(?:\.\d+)?)\s*[,\s]\s*(-?\d+(?:\.\d+)?)/);
+  if (!m) return undefined;
+  const a = Number(m[1]);
+  const b = Number(m[2]);
+  // Korea: latitude 33–39, longitude 124–132 – accept either order
+  return a > 100 ? [a, b] : [b, a];
+}
+
+/** Map positions of the boarding/alighting stops: known ones are filled in, others can be typed. */
+function MapPositions({
+  p,
+  setLeg,
+  testId,
+}: {
+  p: TransitPath;
+  setLeg: (i: number, patch: Partial<TransitLeg>) => void;
+  testId: string;
+}) {
+  const rows = p.legs.flatMap((l, i) =>
+    ride(l)
+      ? (["from", "to"] as const).map((end) => {
+          const own = end === "from" ? l.fromAt : l.toAt;
+          const ko = (end === "from" ? l.from : l.to)?.ko ?? "";
+          return { i, end, ko, own, known: stopCoord(ko) };
+        })
+      : [],
+  );
+  const missing = rows.filter((r) => !r.own && !r.known);
+  const custom = rows.filter((r) => r.own);
+  const [show, setShow] = useState(false);
+  const map = transitMap(p);
+  return (
+    <div style={{ marginTop: 8 }}>
+      <div className="row wrap">
+        <b>🗺️ 앱 지도 표시</b>
+        {map ? (
+          <span className="tag">표시됨</span>
+        ) : (
+          <span className="tag warn">표시 안 됨 (정류장 위치 필요)</span>
+        )}
+        {missing.length > 0 && (
+          <span className="tag warn">위치 모르는 정류장 {missing.length}곳</span>
+        )}
+        <button className="ghost small" onClick={() => setShow(!show)}>
+          {show ? "접기" : "📍 정류장 위치 직접 넣기"}
+        </button>
+      </div>
+      {(show || missing.length > 0) && (
+        <div className="hint" style={{ margin: "4px 0" }}>
+          이름으로 위치를 아는 정류장은 자동으로 지도에 그려져요. 모르는 정류장은
+          지도 앱에서 복사한 “위도, 경도”(예: 37.5665, 126.9780)를 넣어 주세요.
+        </div>
+      )}
+      {(show ? rows : [...missing, ...custom]).map((r) => (
+        <div key={`${r.i}-${r.end}`} className="row" style={{ marginTop: 4 }}>
+          <span style={{ minWidth: 220 }}>
+            {r.i + 1}구간 {r.end === "from" ? "승차" : "하차"} ·{" "}
+            <b>{r.ko || "(이름 없음)"}</b>
+          </span>
+          <input
+            data-testid={`${testId}-pos-${r.i}-${r.end}`}
+            style={{ width: 200 }}
+            placeholder={
+              r.known ? `자동: ${r.known[1]}, ${r.known[0]}` : "위도, 경도"
+            }
+            defaultValue={r.own ? `${r.own[1]}, ${r.own[0]}` : ""}
+            onBlur={(e) => {
+              const at = e.target.value.trim()
+                ? parseLatLng(e.target.value)
+                : undefined;
+              setLeg(r.i, r.end === "from" ? { fromAt: at } : { toAt: at });
+            }}
+          />
+          {r.own ? (
+            <span className="tag">직접 입력</span>
+          ) : r.known ? (
+            <span className="tag">자동</span>
+          ) : (
+            <span className="tag warn">위치 없음</span>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function TransitEditor({
   value,
   onChange,
@@ -454,6 +544,7 @@ export function TransitEditor({
           </button>
         ))}
       </div>
+      <MapPositions p={p} setLeg={setLeg} testId={testId} />
     </div>
   );
 }

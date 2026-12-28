@@ -6,6 +6,7 @@ import { Btn, P, won } from '../ui/kit';
 import { C, R } from '../ui/theme';
 import { Box, DoneCard, SimShell, useScore, type SimProps } from './kit';
 import { TransitSteps, TransitSummary } from '../ui/TransitView';
+import { TransitMap } from '../ui/TransitMap';
 
 const ICON: Record<ArrivalOption['mode'], string> = { arex: '🚆', subway: '🚇', bus: '🚌', limo: '🚌', taxi: '🚕', train: '🚄', tout: '⚠️' };
 const LEG_ICON = { move: '➡️', walk: '🚶', task: '🧳', visit: '📍', meal: '🍚', stay: '🏨' } as const;
@@ -143,6 +144,7 @@ export function ArrivalSim({ step, ctx, onDone }: SimProps) {
             <Box style={{ gap: 8 }}>
               <Text style={{ fontWeight: '900', fontSize: 16, color: C.ink }}>🧭 {L('대중교통 길찾기', 'Public-transport directions')}</Text>
               <TransitSummary path={pick.transit} lang={ctx.lang} />
+              <TransitMap path={pick.transit} lang={ctx.lang} to={tr(plan.to, ctx.lang)} />
               <TransitSteps path={pick.transit} lang={ctx.lang} from={tr(plan.from, ctx.lang)} to={tr(plan.to, ctx.lang)} />
             </Box>
           ) : null}
